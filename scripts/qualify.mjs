@@ -125,8 +125,9 @@ await withBrowser(
     await page.mouse.click(900, 760);
     await page.keyboard.press("t");
     await page.mouse.click(900, 760);
-    await page.keyboard.type("Human note stays editable");
-    await page.keyboard.press("Escape");
+    const desktopText = page.locator('textarea[data-type="wysiwyg"]');
+    await desktopText.pressSequentially("Human note stays editable");
+    await desktopText.press("Escape");
     await page.waitForFunction(() =>
       window.ldraw
         .readScene()
@@ -431,8 +432,9 @@ await withBrowser(
     await page.keyboard.press("Escape");
     await page.keyboard.press("t");
     await page.mouse.click(260, 630);
-    await page.keyboard.type("Phone viewport edit");
-    await page.keyboard.press("Escape");
+    const phoneText = page.locator('textarea[data-type="wysiwyg"]');
+    await phoneText.pressSequentially("Phone viewport edit");
+    await phoneText.press("Escape");
     await page.waitForFunction(() =>
       window.ldraw
         .readScene()
