@@ -5,6 +5,7 @@ import {
   useRef,
   useState,
   type CSSProperties,
+  type SyntheticEvent,
 } from "react";
 import {
   CaptureUpdateAction,
@@ -45,7 +46,9 @@ import {
   applyTheme,
   isDarkBackground,
   readAppearance,
+  readSolidControls,
   rememberAppearance,
+  rememberSolidControls,
   resolveTheme,
   type Appearance,
   type ResolvedTheme,
@@ -141,6 +144,9 @@ export function App() {
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [notice, setNotice] = useState("");
   const [presenting, setPresenting] = useState(false);
+  const [toolbarOpen, setToolbarOpen] = useState(false);
+  const [solidControls, setSolidControls] = useState(readSolidControls);
+  const toolbarToggle = useRef<HTMLButtonElement>(null);
   const theme: ResolvedTheme = resolveTheme(appearance, prefersDark);
   const fileInput = useRef<HTMLInputElement>(null);
   const previewDialog = useRef<HTMLDialogElement>(null);
@@ -162,6 +168,8 @@ export function App() {
   backgroundRef.current = background;
   scaleRef.current = scale;
   themeRef.current = theme;
+
+  useEffect(() => rememberSolidControls(solidControls), [solidControls]);
 
   useEffect(() => {
     applyTheme(appearance, theme);
@@ -1022,9 +1030,29 @@ export function App() {
       captureUpdate: CaptureUpdateAction.NEVER,
     });
   }
+  function dismissToolbarFromCanvas(event: SyntheticEvent<HTMLElement>) {
+    if (toolbarOpen && event.target instanceof Element && event.target.closest(".canvas"))
+      setToolbarOpen(false);
+  }
+
   return (
-    <main className={`workspace ${presenting ? "presenting" : ""}`} ref={workspace}>
-      <header className="toolbar" aria-label="LDraw drawing actions">
+    <main
+      className={`workspace ${presenting ? "presenting" : ""}`}
+      ref={workspace}
+      onPointerDownCapture={dismissToolbarFromCanvas}
+      onFocusCapture={dismissToolbarFromCanvas}
+    >
+      <header
+        className="toolbar"
+        aria-label="LDraw drawing actions"
+        onKeyDown={(event) => {
+          if (event.key !== "Escape" || !toolbarOpen || !toolbarToggle.current?.getClientRects().length) return;
+          event.preventDefault();
+          event.stopPropagation();
+          setToolbarOpen(false);
+          toolbarToggle.current.focus();
+        }}
+      >
         <div className="toolbar-identity">
           <a
             className="composer-return"
@@ -1053,32 +1081,13 @@ export function App() {
           >
             Portfolio
           </button>
-          <button
-            onClick={present}
-            disabled={!ready}
-            title="Clean presentation view (Shift+P)"
-            aria-keyshortcuts="Shift+P"
-          >
-            {presenting ? "Exit present" : "Present"}
-          </button>
         </div>
         <div className="toolbar-group file-actions">
-          <button onClick={() => void newDrawing()} disabled={!ready || busy}>
-            New
-          </button>
           <button
             onClick={() => fileInput.current?.click()}
             disabled={!ready || busy}
           >
             Open
-          </button>
-          <button
-            onClick={saveEditable}
-            disabled={!ready}
-            title="Download an editable .excalidraw file (Cmd/Ctrl+S)"
-            aria-keyshortcuts="Meta+S Control+S"
-          >
-            Save editable
           </button>
           <input
             ref={fileInput}
@@ -1091,90 +1100,134 @@ export function App() {
             }}
           />
         </div>
-        <div className="toolbar-group start-actions">
-          <label>
-            Colour
-            <select
-              aria-label="New content"
-              value={project}
-              onChange={(event) => selectProject(event.target.value as Project)}
+        <button
+          ref={toolbarToggle}
+          className="toolbar-toggle"
+          type="button"
+          aria-expanded={toolbarOpen}
+          aria-controls="toolbar-commands"
+          onClick={() => setToolbarOpen((open) => !open)}
+        >
+          More
+        </button>
+        <div id="toolbar-commands" className="toolbar-commands" data-expanded={toolbarOpen || undefined}>
+          <div className="toolbar-group document-actions">
+            <button onClick={() => void newDrawing()} disabled={!ready || busy}>
+              New
+            </button>
+            <button
+              onClick={saveEditable}
+              disabled={!ready}
+              title="Download an editable .excalidraw file (Cmd/Ctrl+S)"
+              aria-keyshortcuts="Meta+S Control+S"
             >
-              {Object.entries(projects).map(([key, value]) => (
-                <option key={key} value={key}>
-                  {value.label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Example
-            <select
-              value={preset}
-              onChange={(event) => setPreset(event.target.value as Preset)}
+              Save editable
+            </button>
+            <button
+              onClick={present}
+              disabled={!ready}
+              title="Clean presentation view (Shift+P)"
+              aria-keyshortcuts="Shift+P"
             >
-              {Object.entries(presets).map(([key, value]) => (
-                <option key={key} value={key}>
-                  {value.label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <button
-            onClick={insertPreset}
-            disabled={!ready || busy || Boolean(fontError)}
-          >
-            Insert example
-          </button>
-        </div>
-        <div className="toolbar-group export-actions">
-          <label className="checkbox">
-            <input
-              type="checkbox"
-              checked={background}
-              onChange={(event) => setBackground(event.target.checked)}
-            />
-            Background
-          </label>
-          <label>
-            PNG
-            <select
-              aria-label="PNG scale"
-              value={scale}
-              onChange={(event) => setScale(Number(event.target.value))}
+              {presenting ? "Exit present" : "Present"}
+            </button>
+          </div>
+          <div className="toolbar-group start-actions">
+            <label>
+              Colour
+              <select
+                aria-label="New content"
+                value={project}
+                onChange={(event) => selectProject(event.target.value as Project)}
+              >
+                {Object.entries(projects).map(([key, value]) => (
+                  <option key={key} value={key}>
+                    {value.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Example
+              <select
+                value={preset}
+                onChange={(event) => setPreset(event.target.value as Preset)}
+              >
+                {Object.entries(presets).map(([key, value]) => (
+                  <option key={key} value={key}>
+                    {value.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button
+              onClick={insertPreset}
+              disabled={!ready || busy || Boolean(fontError)}
             >
-              <option value={1}>1× · 1080p</option>
-              <option value={2}>2× · retina</option>
-              <option value={3}>3× · print</option>
-            </select>
-          </label>
-          <button
-            onClick={(event) => void previewExport("png", event.currentTarget)}
-            disabled={!ready || busy}
-          >
-            Export PNG
-          </button>
-          <button
-            onClick={(event) => void previewExport("svg", event.currentTarget)}
-            disabled={!ready || busy}
-          >
-            Export SVG
-          </button>
-        </div>
-        <div className="toolbar-group appearance-actions">
-          <label>
-            Appearance
-            <select
-              aria-label="Appearance"
-              value={appearance}
-              onChange={(event) =>
-                setAppearance(event.target.value as Appearance)
-              }
+              Insert example
+            </button>
+          </div>
+          <div className="toolbar-group export-actions">
+            <label className="checkbox">
+              <input
+                type="checkbox"
+                checked={background}
+                onChange={(event) => setBackground(event.target.checked)}
+              />
+              Background
+            </label>
+            <label>
+              PNG
+              <select
+                aria-label="PNG scale"
+                value={scale}
+                onChange={(event) => setScale(Number(event.target.value))}
+              >
+                <option value={1}>1× · 1080p</option>
+                <option value={2}>2× · retina</option>
+                <option value={3}>3× · print</option>
+              </select>
+            </label>
+            <button
+              onClick={(event) => void previewExport("png", event.currentTarget)}
+              disabled={!ready || busy}
             >
-              <option value="dark">Dark</option>
-              <option value="light">Light</option>
-              <option value="system">System</option>
-            </select>
-          </label>
+              Export PNG
+            </button>
+            <button
+              onClick={(event) => void previewExport("svg", event.currentTarget)}
+              disabled={!ready || busy}
+            >
+              Export SVG
+            </button>
+          </div>
+          <div className="toolbar-group appearance-actions">
+            <label>
+              Appearance
+              <select
+                aria-label="Appearance"
+                value={appearance}
+                onChange={(event) =>
+                  setAppearance(event.target.value as Appearance)
+                }
+              >
+                <option value="dark">Dark</option>
+                <option value="light">Light</option>
+                <option value="system">System</option>
+              </select>
+            </label>
+            <label>
+              Controls
+              <select
+                aria-label="Control material"
+                value={solidControls ? "solid" : "system"}
+                onChange={(event) => setSolidControls(event.target.value === "solid")}
+              >
+                <option value="system">System</option>
+                <option value="solid">Solid</option>
+              </select>
+            </label>
+          </div>
         </div>
       </header>
       <div className="save-status">

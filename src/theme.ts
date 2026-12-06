@@ -56,3 +56,23 @@ export function rememberAppearance(appearance: Appearance) {
     // A session-only appearance is still correct; do not fail the editor.
   }
 }
+
+const MATERIAL_KEY = "ldraw:control-material";
+
+export function readSolidControls() {
+  try {
+    return localStorage.getItem(MATERIAL_KEY) === "solid";
+  } catch {
+    return false;
+  }
+}
+
+export function rememberSolidControls(solid: boolean) {
+  const value = solid ? "solid" : "system";
+  document.documentElement.dataset.material = value;
+  try {
+    localStorage.setItem(MATERIAL_KEY, value);
+  } catch {
+    // Keep the current choice when browser storage is unavailable.
+  }
+}
