@@ -34,15 +34,16 @@ type Props = {
   open: boolean;
   onClose: () => void;
   busy: boolean;
+  error: string;
   blocks: DiagramLibraryItem[];
   onInsertArtwork: (
     item: ArtworkEntry,
     mode: "artwork" | "card",
-  ) => Promise<void>;
-  onInsertComposition: (item: ArtworkEntry) => Promise<void>;
-  onOpenDiagram: (entry: DiagramEntry) => Promise<void>;
-  onAddDiagram: (entry: DiagramEntry) => Promise<void>;
-  onInsertBlock: (item: DiagramLibraryItem) => Promise<void>;
+  ) => Promise<boolean>;
+  onInsertComposition: (item: ArtworkEntry) => Promise<boolean>;
+  onOpenDiagram: (entry: DiagramEntry) => Promise<boolean>;
+  onAddDiagram: (entry: DiagramEntry) => Promise<boolean>;
+  onInsertBlock: (item: DiagramLibraryItem) => Promise<boolean>;
   onOpenPersonalLibrary: () => void;
 };
 
@@ -163,6 +164,7 @@ export function LibraryDialog({
   open,
   onClose,
   busy,
+  error,
   blocks,
   onInsertArtwork,
   onInsertComposition,
@@ -262,28 +264,23 @@ export function LibraryDialog({
   };
 
   const insertArtwork = async (entry: ArtworkEntry, mode: "artwork" | "card") => {
-    remember(entry);
-    await onInsertArtwork(entry, mode);
+    if (await onInsertArtwork(entry, mode)) remember(entry);
   };
 
   const insertComposition = async (entry: ArtworkEntry) => {
-    remember(entry);
-    await onInsertComposition(entry);
+    if (await onInsertComposition(entry)) remember(entry);
   };
 
   const openDiagram = async (entry: DiagramEntry) => {
-    remember(entry);
-    await onOpenDiagram(entry);
+    if (await onOpenDiagram(entry)) remember(entry);
   };
 
   const addDiagram = async (entry: DiagramEntry) => {
-    remember(entry);
-    await onAddDiagram(entry);
+    if (await onAddDiagram(entry)) remember(entry);
   };
 
   const insertBlock = async (entry: DiagramLibraryItem) => {
-    remember(entry);
-    await onInsertBlock(entry);
+    if (await onInsertBlock(entry)) remember(entry);
   };
 
   const toggleFav = (entry: any) => {
@@ -334,6 +331,7 @@ export function LibraryDialog({
               placeholder={tab === "blocks" ? "Search by task or block name…" : "Search by project, name or use…"}
             />
           </label>
+          {error ? <p className="error library-error" role="alert">{error}</p> : null}
           <div className="library-tabs" role="tablist" aria-label="Library type">
             {tabs.map((item) => (
               <button

@@ -142,6 +142,7 @@ export function App() {
     () => window.matchMedia("(prefers-color-scheme: dark)").matches,
   );
   const [libraryOpen, setLibraryOpen] = useState(false);
+  const [libraryError, setLibraryError] = useState("");
   const [notice, setNotice] = useState("");
   const [presenting, setPresenting] = useState(false);
   const [toolbarOpen, setToolbarOpen] = useState(false);
@@ -681,7 +682,7 @@ export function App() {
   }
 
   function commitInserted(inserted: any[], label: string) {
-    if (!api || !inserted.length) return;
+    if (!api || !inserted.length) return false;
     const existing = api.getSceneElementsIncludingDeleted();
     api.updateScene({
       elements: [...existing, ...inserted],
@@ -695,10 +696,12 @@ export function App() {
     fitIfNeeded(inserted);
     setNotice(`Inserted ${label}`);
     setLibraryOpen(false);
+    return true;
   }
 
   async function insertBlock(item: any) {
-    if (!api || !ready || busy) return;
+    if (!api || !ready || busy) return false;
+    setLibraryError("");
     setBusy(true);
     try {
       const inserted = placeNearViewport(
@@ -706,13 +709,14 @@ export function App() {
         api.getAppState(),
         api.getSceneElementsIncludingDeleted(),
       );
-      commitInserted(inserted, item.name);
+      return commitInserted(inserted, item.name);
     } catch (failure) {
-      setError(
+      setLibraryError(
         failure instanceof Error
           ? failure.message
           : "The block could not be inserted. Your drawing is unchanged.",
       );
+      return false;
     } finally {
       setBusy(false);
     }
@@ -722,7 +726,8 @@ export function App() {
     item: any,
     mode: "artwork" | "card" = "artwork",
   ) {
-    if (!api || !ready || busy) return;
+    if (!api || !ready || busy) return false;
+    setLibraryError("");
     setBusy(true);
     try {
       const response = await fetch(item.file);
@@ -838,20 +843,22 @@ export function App() {
         api.getAppState(),
         api.getSceneElementsIncludingDeleted(),
       );
-      commitInserted(placed, item.title);
+      return commitInserted(placed, item.title);
     } catch (failure) {
-      setError(
+      setLibraryError(
         failure instanceof Error
           ? failure.message
           : "The artwork could not be inserted. Your drawing is unchanged.",
       );
+      return false;
     } finally {
       setBusy(false);
     }
   }
 
   async function insertComposition(item: any) {
-    if (!api || !ready || busy) return;
+    if (!api || !ready || busy) return false;
+    setLibraryError("");
     setBusy(true);
     try {
       const response = await fetch(item.scene);
@@ -867,20 +874,22 @@ export function App() {
       );
       if (Object.keys(copy.files ?? {}).length)
         api.addFiles(Object.values(copy.files));
-      commitInserted(copy.elements, item.title);
+      return commitInserted(copy.elements, item.title);
     } catch (failure) {
-      setError(
+      setLibraryError(
         failure instanceof Error
           ? failure.message
           : "The composition could not be inserted. Your drawing is unchanged.",
       );
+      return false;
     } finally {
       setBusy(false);
     }
   }
 
   async function openDiagram(entry: any) {
-    if (!api || !ready || busy) return;
+    if (!api || !ready || busy) return false;
+    setLibraryError("");
     setBusy(true);
     try {
       const current = api.getSceneElements().filter((element) => !element.isDeleted);
@@ -890,30 +899,33 @@ export function App() {
           "Open this architecture diagram in place of the current drawing? Download an editable copy first if you want to keep both.",
         )
       )
-        return;
+        return false;
+      const expectedRevision = capture().revision;
       const response = await fetch(entry.scene);
       if (!response.ok)
         throw new Error(
           "The local diagram is unavailable. Your drawing is unchanged.",
         );
       const scene = validateScene(await response.text());
-      await replace(scene, capture().revision);
-      setError("");
+      await replace(scene, expectedRevision);
       setNotice(`Opened ${entry.title} architecture`);
       setLibraryOpen(false);
+      return true;
     } catch (failure) {
-      setError(
+      setLibraryError(
         failure instanceof Error
           ? failure.message
           : "The diagram could not be opened. Your drawing is unchanged.",
       );
+      return false;
     } finally {
       setBusy(false);
     }
   }
 
   async function addDiagram(entry: any) {
-    if (!api || !ready || busy) return;
+    if (!api || !ready || busy) return false;
+    setLibraryError("");
     setBusy(true);
     try {
       const response = await fetch(entry.scene);
@@ -929,13 +941,14 @@ export function App() {
       );
       if (Object.keys(copy.files ?? {}).length)
         api.addFiles(Object.values(copy.files));
-      commitInserted(copy.elements, entry.title);
+      return commitInserted(copy.elements, entry.title);
     } catch (failure) {
-      setError(
+      setLibraryError(
         failure instanceof Error
           ? failure.message
           : "The diagram could not be added. Your drawing is unchanged.",
       );
+      return false;
     } finally {
       setBusy(false);
     }
@@ -1301,8 +1314,12 @@ export function App() {
       </section>
       <LibraryDialog
         open={libraryOpen}
-        onClose={() => setLibraryOpen(false)}
+        onClose={() => {
+          setLibraryOpen(false);
+          setLibraryError("");
+        }}
         busy={busy}
+        error={libraryError}
         blocks={librarySpecs.filter((item: any) => item.native !== false && !item.composition)}
         onInsertArtwork={insertArtwork}
         onInsertComposition={insertComposition}
