@@ -438,6 +438,8 @@ await withBrowser(
         .readScene()
         .scene.elements.some((e) => e.text === "Phone viewport edit"),
     );
+    const moreDrawingActions = page.getByRole("button", { name: "More", exact: true });
+    await moreDrawingActions.click();
     const phoneDownloadEvent = page.waitForEvent("download");
     await page.getByRole("button", { name: "Save editable" }).click();
     const phoneDownload = await phoneDownloadEvent;
@@ -459,6 +461,7 @@ await withBrowser(
     await page.screenshot({ path: "output/phone-edit-import-export.png" });
     await page.getByRole("button", { name: "Close export preview" }).click();
     await page.mouse.click(280, 470);
+    await moreDrawingActions.click();
     await page.getByLabel("Appearance").selectOption("light");
     await page.locator(".excalidraw:not(.theme--dark)").first().waitFor();
     await page.evaluate(() => {
