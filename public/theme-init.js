@@ -19,7 +19,8 @@
   root.dataset.appearance = appearance;
   root.dataset.theme = dark ? "dark" : "light";
   root.style.colorScheme = dark ? "dark" : "light";
-  root.style.backgroundColor = dark ? "#121212" : "#FAFAF9";
+  var background = dark ? "#121212" : "#FFFFFF";
+  root.style.backgroundColor = background;
   var meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute("content", dark ? "#121212" : "#FAFAF9");
+  if (meta) meta.setAttribute("content", background);
 })();

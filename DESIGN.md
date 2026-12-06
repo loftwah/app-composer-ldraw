@@ -2,7 +2,7 @@
 
 Operate mode. Preserve Excalidraw's native canvas, controls, pointer and keyboard
 behaviour. A compact neutral toolbar owns the portfolio library, presentation,
-opening/saving, local status and exports. Dark charcoal/ivory chrome, canonical
+opening/saving, local status and exports. Charcoal or white chrome, canonical
 Composer orange only for active LDraw actions, Space Grotesk for the small product
 mark. The authored LDraw mark is a charcoal tile with an orange drafting L and an
 ivory folded corner; it is not the Death Note logo and the wordmark remains

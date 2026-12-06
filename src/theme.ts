@@ -32,10 +32,11 @@ export function applyTheme(appearance: Appearance, theme: ResolvedTheme) {
   root.dataset.appearance = appearance;
   root.dataset.theme = theme;
   root.style.colorScheme = theme;
-  root.style.backgroundColor = theme === "dark" ? "#121212" : "#FAFAF9";
+  const background = theme === "dark" ? "#121212" : "#FFFFFF";
+  root.style.backgroundColor = background;
   document
     .querySelector('meta[name="theme-color"]')
-    ?.setAttribute("content", theme === "dark" ? "#121212" : "#FAFAF9");
+    ?.setAttribute("content", background);
 }
 
 /** Pick readable scene text without changing an existing canvas colour. */
