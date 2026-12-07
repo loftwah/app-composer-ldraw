@@ -113,6 +113,10 @@ for (const key of ["analytics", "qa"]) {
   if (value !== null) composerReturn.searchParams.set(key, value);
 }
 
+// Byte-identical copy of Composer’s published Event trays v1 workshop recipe.
+const eventTraysId = "linkarooie-trays-v1";
+const eventTraysFile = "/workshop/linkarooie-trays-v1.excalidraw";
+
 function readDataUrl(blob: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -142,6 +146,11 @@ export function App() {
     () => window.matchMedia("(prefers-color-scheme: dark)").matches,
   );
   const [libraryOpen, setLibraryOpen] = useState(false);
+  const [eventTraysOffered, setEventTraysOffered] = useState(() => {
+    const scenes = new URLSearchParams(window.location.search).getAll("scene");
+    return scenes.length === 1 && scenes[0] === eventTraysId;
+  });
+  const portfolioButton = useRef<HTMLButtonElement>(null);
   const [libraryError, setLibraryError] = useState("");
   const [notice, setNotice] = useState("");
   const [presenting, setPresenting] = useState(false);
@@ -887,39 +896,71 @@ export function App() {
     }
   }
 
-  async function openDiagram(entry: any) {
+  async function openPublishedScene(
+    sceneUrl: string,
+    reportError: (message: string) => void,
+    confirmation: string,
+  ) {
     if (!api || !ready || busy) return false;
-    setLibraryError("");
+    reportError("");
     setBusy(true);
     try {
       const current = api.getSceneElements().filter((element) => !element.isDeleted);
-      if (
-        current.length &&
-        !window.confirm(
-          "Open this architecture diagram in place of the current drawing? Download an editable copy first if you want to keep both.",
-        )
-      )
-        return false;
+      if (current.length && !window.confirm(confirmation)) return false;
+
       const expectedRevision = capture().revision;
-      const response = await fetch(entry.scene);
+      const response = await fetch(sceneUrl);
       if (!response.ok)
-        throw new Error(
-          "The local diagram is unavailable. Your drawing is unchanged.",
-        );
+        throw new Error("The diagram is unavailable. Your drawing is unchanged.");
+
       const scene = validateScene(await response.text());
       await replace(scene, expectedRevision);
-      setNotice(`Opened ${entry.title} architecture`);
-      setLibraryOpen(false);
       return true;
     } catch (failure) {
-      setLibraryError(
-        failure instanceof Error
-          ? failure.message
-          : "The diagram could not be opened. Your drawing is unchanged.",
+      reportError(
+        failure instanceof SyntaxError
+          ? "LDraw couldn’t read that diagram. Your drawing is unchanged."
+          : failure instanceof Error
+            ? failure.message
+            : "The diagram could not be opened. Your drawing is unchanged.",
       );
       return false;
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function openDiagram(entry: { scene: string; title: string }) {
+    const opened = await openPublishedScene(
+      entry.scene,
+      setLibraryError,
+      "Open this architecture diagram in place of the current drawing? Download an editable copy first if you want to keep both.",
+    );
+    if (opened) {
+      setNotice(`Opened ${entry.title} architecture`);
+      setLibraryOpen(false);
+    }
+    return opened;
+  }
+
+  function dismissEventTrays() {
+    setEventTraysOffered(false);
+    setError("");
+    const url = new URL(window.location.href);
+    url.searchParams.delete("scene");
+    window.history.replaceState(window.history.state, "", url);
+    requestAnimationFrame(() => portfolioButton.current?.focus());
+  }
+
+  async function openEventTrays() {
+    const opened = await openPublishedScene(
+      eventTraysFile,
+      setError,
+      "Open Event trays in place of the current drawing? Save an editable copy first if you want to keep both.",
+    );
+    if (opened) {
+      setNotice("Opened Event trays");
+      dismissEventTrays();
     }
   }
 
@@ -1085,6 +1126,7 @@ export function App() {
         </div>
         <div className="toolbar-group primary-actions">
           <button
+            ref={portfolioButton}
             className="primary"
             onClick={() => setLibraryOpen(true)}
             disabled={!ready || busy}
@@ -1254,6 +1296,16 @@ export function App() {
             : "Local browser storage · keep an editable download"}
         </span>
       </div>
+      {eventTraysOffered ? (
+        <section className="notice workshop-scene" aria-label="Event trays workshop diagram">
+          <button className="primary" onClick={openEventTrays} disabled={!ready || busy}>
+            Open Event trays
+          </button>
+          <button onClick={dismissEventTrays} disabled={!ready || busy}>
+            Keep current drawing
+          </button>
+        </section>
+      ) : null}
       {fontError ? (
         <div className="error" role="alert" aria-label="Example font">
           {fontError}
