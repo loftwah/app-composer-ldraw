@@ -250,6 +250,14 @@ button.primary:hover:not(:disabled) {
   min-height: 24px;
   padding: 0 7px;
 }
+.workshop-scene {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+}
+.workshop-scene button {
+  min-height: 44px;
+  padding-inline: 12px;
+}
 .canvas {
   flex: 1;
   min-height: 0;
