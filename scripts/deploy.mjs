@@ -9,6 +9,7 @@ import { readFile } from "node:fs/promises";
 import { readReleaseConfig, verifyQualification } from "./release-config.mjs";
 import { assertReleaseProvenance } from "./seo.mjs";
 import { verifySeo } from "./verify-seo.mjs";
+import { verifyLiveSource } from "./verify-source.mjs";
 import {
   createGitHubAdapter,
   createReleaseRun,
@@ -91,11 +92,7 @@ try {
   target = ORIGIN;
 
   const verified = await stage("exact live identity and SEO", async () => {
-    const response = await fetch(`${ORIGIN}/build.json?source=${sha}`, {
-      cache: "no-store",
-    });
-    if (!response.ok || (await response.json()).source !== sha)
-      throw new Error("Live source identity does not match the release.");
+    await verifyLiveSource(ORIGIN, sha);
     const seo = await verifySeo({
       origin: ORIGIN,
       imageBytes: await readFile("public/og/ldraw-og.png"),
