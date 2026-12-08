@@ -25,8 +25,9 @@ node scripts/library-check.mjs   # built app + local Playwright
   three authored 16:9 compositions.
 - **18 source-verified architecture scenes** — native `.excalidraw` files with
   previews, provenance and a public handoff manifest.
-- **57 editable native blocks** — project cards, nine portfolio workflows,
-  eight general workflow starters, and infrastructure, game, music and wireframe blocks.
+- **58 editable native blocks** — project cards, nine portfolio workflows,
+  eight general workflow starters, the held-out creator-boundary example, and
+  infrastructure, game, music and wireframe blocks.
 - **18 maintained projects** — App Composer, LDraw, Paperwork, Here / there,
   Linkarooie, Link Check, Carry / forward, Hello World, Launch Kit, Asset
   Hunter, MAX, Protocol 11, Bubbles, SHOALSHOT, LOFTWAH FIGHTER, Pirates,

@@ -690,5 +690,62 @@ export const composerMaps = [
     ],
     { reference: "Media Studio reference · 34ac6e0 · 17 November 2026" },
   ),
+  map(
+    "creator-source-boundary",
+    "Where a creator’s source stops",
+    "A held-out creator correction turned into an editable boundary diagram. Mara Quinn is fictional; the source is not Dean’s.",
+    [
+      [
+        "source",
+        "The source · a release note and its later correction",
+        [
+          ["Build was green"],
+          ["Deploy never started"],
+          ["Runner looked healthy"],
+          ["Job never reached it"],
+        ],
+        [
+          [0, 1],
+          [1, 2],
+          [2, 3],
+        ],
+      ],
+      [
+        "boundary",
+        "The chain · name the last positive record and the first missing one",
+        [
+          ["Event accepted"],
+          ["Workflow run created"],
+          ["Job dispatched"],
+          ["Runner available"],
+          ["Deployment requested"],
+        ],
+        [
+          [0, 1],
+          [1, 2],
+          [2, 3],
+          [3, 4],
+        ],
+      ],
+      [
+        "decision",
+        "The correction · change the failed boundary, not the healthy one",
+        [
+          ["Last positive: workflow run"],
+          ["First missing: job"],
+          ["Change dispatch, not capacity"],
+        ],
+        [
+          [0, 1],
+          [1, 2],
+        ],
+      ],
+    ],
+    {
+      intro:
+        "The public source and correction live with Mara Quinn’s synthetic workspace. This scene carries no private conversation, Dean source or cached feedback.",
+      reference: "Synthetic maintainer correction · Mara Quinn · 8 December 2026",
+    },
+  ),
   ...pageMaps,
 ];
