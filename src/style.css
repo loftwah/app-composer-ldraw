@@ -1419,6 +1419,10 @@ kbd {
 }
 
 @media screen and (forced-colors: none) and (prefers-contrast: no-preference) {
+  :root body .excalidraw :is(.main-menu-trigger, .zoom-actions, .undo-redo-buttons, .help-icon, .disable-zen-mode, .mobile-misc-tools-container):not(:focus-visible, :hover, :active, [aria-pressed="true"]) {
+    border-color: transparent;
+    box-shadow: none;
+  }
   :root body :is(.toolbar, .toolbar-commands, .toolbar-group, .project-rail, .library-dialog, .library-tabs, .library-tabs button span, .library-preview, .preview, .preview-image, .preview-media, .present-hud, .studio-motion, .block-preview, .status-badge, .asset-card:not(.selected), .diagram-card:not(.selected), .block-card:not(.selected), dialog, kbd),
   :root body :is(.toolbar,.library-dialog,.preview,.present-hud) button:not([aria-pressed="true"], [aria-selected="true"], [aria-current], .selected, .active),
   #app-navigation button[data-close-apps] {
