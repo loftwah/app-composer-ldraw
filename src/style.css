@@ -1379,7 +1379,7 @@ kbd {
     }
     @media (max-width:750px) {
       .workspace .toolbar { padding: 6px; gap: 4px; }
-      .workspace .toolbar-commands { background: var(--panel); padding: 14px; border-radius: 12px; box-shadow: var(--float); }
+      .workspace .toolbar-commands { max-height: min(24rem, 62dvh); background: var(--panel); padding: 12px; border-radius: 12px; box-shadow: var(--float); }
       .workspace .toolbar :is(button,select) { min-height: 44px; }
       .workspace .toolbar-commands label { font-size: 12px; }
     }
