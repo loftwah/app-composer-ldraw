@@ -1371,3 +1371,76 @@ kbd {
   :root:not([data-material="solid"]) .toolbar { padding-block: 10px; }
   :root:not([data-material="solid"]) .toolbar :is(button,select) { border-radius: 10px; }
 }
+
+@media screen {
+  :root:not([data-material="solid"]) .toolbar { padding: 6px 8px; align-items: center; gap: 5px; }
+  .workspace .save-status { padding-block: 3px; }
+  .workspace .toolbar-group { border: 0; padding: 0; gap: 4px; }
+  .workspace .toolbar-group :is(button, select) { padding-inline: 7px; }
+  .workspace .toolbar .toolbar-identity { margin-right: 0; }
+  .workspace .toolbar .identity strong { font-size: 18px; }
+  .workspace .toolbar .identity span { font-size: 8px; }
+  @media (min-width:751px) and (max-width:1500px) {
+    .workspace .toolbar .identity span { display: none; }
+    .workspace .toolbar-group :is(button,select) { padding-inline: 5px; }
+    .workspace .toolbar .toolbar-group { gap: 3px; }
+    .workspace .toolbar .start-actions select { max-width: 120px; }
+    .workspace .toolbar .toolbar-group button { font-size: 12px; }
+  }
+  @media (max-width:750px) {
+    :root:not([data-material="solid"]) .toolbar { gap: 4px; padding: 5px; }
+    .workspace .toolbar .toolbar-identity { margin-right: auto; }
+    .workspace .toolbar :is(button,select) { padding-inline: 7px; }
+    .workspace .toolbar-commands { border-radius: 18px; }
+    .workspace .toolbar-commands .document-actions { display: grid; grid-template-columns: auto 1fr auto; }
+  }
+  @media (max-width:360px) {
+    .workspace .toolbar .identity strong img { display: none; }
+    .workspace .toolbar .identity strong { font-size: 15px; }
+    .workspace .toolbar .toolbar-identity { gap: 4px; }
+    .workspace .toolbar :is(button,select) { padding-inline: 5px; }
+  }
+}
+
+@media screen and (forced-colors: none) and (prefers-contrast: no-preference) and (prefers-reduced-transparency: no-preference) {
+  :root:not([data-material="solid"]) {
+    --prism: linear-gradient(102deg, #25fff6, #5a8fff 28%, #f86cff 54%, #ff6414 81%, #fff1bd);
+    --ribbon: radial-gradient(ellipse 94% 84% at 83% 110%, transparent 75%, #965eff26 87%, #ff9dda88 88%, transparent 88.6%),
+      radial-gradient(ellipse 79% 108% at -25% -55%, transparent 78%, #21ffe43d 92%, #adfffb88 92.6%, transparent 93%);
+  }
+  :root:not([data-material="solid"]) .workspace {
+    background-image: var(--veil), var(--ribbon), var(--sky);
+    background-size: 100% clamp(58rem, 110vh, 100rem);
+    background-repeat: repeat-y;
+  }
+  :root:not([data-material="solid"]) :is(.toolbar,.library-head) {
+    isolation: isolate;
+    position: relative;
+    background-image: var(--refraction);
+    box-shadow: var(--rim), var(--float), inset 0 0 35px #965eff26;
+  }
+  :root:not([data-material="solid"]) :is(.toolbar,.library-head)::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    padding: 2px;
+    border-radius: inherit;
+    pointer-events: none;
+    background: var(--prism) 0 0 / 190% 100%;
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  }
+  :root:not([data-material="solid"]) :is(.identity strong img) { box-shadow: 0 0 0 2px #ffffff96, -2px 2px 0 #05eff2, 3px 3px 0 #ff6414, 0 22px 34px -8px var(--drop); }
+  @media (prefers-reduced-motion: no-preference) {
+    :root:not([data-material="solid"]) :is(.toolbar,.library-head)::before { animation: spectral-edge 2.4s cubic-bezier(.16,.82,.26,1) both; }
+    :root:not([data-material="solid"]) :is(.identity strong img) {
+      transition: transform .5s cubic-bezier(.16,.85,.25,1.1), box-shadow .4s;
+    }
+    @media (hover:hover) {
+      :root:not([data-material="solid"]) .toolbar-identity:is(:hover,:focus-within) :is(.identity strong img) {
+        transform: perspective(55rem) translateY(-5px) rotateY(-6deg) rotateZ(-1.5deg);
+        box-shadow: 0 0 0 2px #ffffffb3, -3px 4px 0 #00f5fd, 4px 5px 0 #ff6414, 0 24px 38px -6px var(--drop);
+      }
+    }
+  }
+  @keyframes spectral-edge { from { background-position: 0 0; } to { background-position: 100% 0; } }
+}
