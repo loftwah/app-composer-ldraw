@@ -36,7 +36,7 @@ export async function withBrowser(action, options = {}) {
       const root = assetRoot;
       const file = resolve(
         root,
-        `.${pathname === "/" ? "/index.html" : pathname}`,
+        `.${pathname.endsWith("/") ? pathname + "index.html" : pathname}`,
       );
       if (!file.startsWith(`${root}/`)) throw new Error("Outside asset root");
       const headers = await readFile(join(root, "_headers"), "utf8");

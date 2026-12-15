@@ -132,6 +132,7 @@ const available = files.filter(
 );
 const urls = [
   "/",
+  "/guide/",
   ...[...core]
     .filter((file) => available.includes(file))
     .sort()
@@ -145,7 +146,7 @@ await writeFile(
   `/* Generated local-only offline cache; no scene data is cached here. */
 const CACHE = ${JSON.stringify(cache)};
 const URLS = ${JSON.stringify(urls, null, 2)};
-const ASSETS = new Set(${JSON.stringify(["/", ...available.map((file) => `/${file}`)])});
+const ASSETS = new Set(${JSON.stringify(["/", "/guide/", ...available.map((file) => `/${file}`)])});
 self.addEventListener('install', (event) => event.waitUntil((async () => {
   const cache = await caches.open(CACHE);
   await cache.addAll(URLS);

@@ -218,8 +218,27 @@ button.primary:hover:not(:disabled) {
 .export-actions {
   margin-left: auto;
 }
+.initial-guide {
+  max-width: 64ch;
+  padding: 1.5rem 1rem;
+  margin-inline: auto;
+  font-size: 1rem;
+}
+.initial-guide a,
+.drawing-guide-link {
+  color: var(--text);
+  text-underline-offset: .16em;
+}
+.drawing-guide-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  flex: 0 0 auto;
+  font-size: .875rem;
+}
 .save-status {
   display: flex;
+  align-items: center;
   gap: 20px;
   justify-content: space-between;
   padding: 4px 12px;

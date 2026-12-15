@@ -1299,6 +1299,9 @@ export function App() {
           {fontError ? "Example font unavailable · " : ""}
           {status}
         </span>
+        <a className="drawing-guide-link" href="/guide/" target="_blank" rel="noreferrer">
+          Drawing guide
+        </a>
         <span>
           {offline
             ? "Offline workspace cached · new fonts may need a connection"

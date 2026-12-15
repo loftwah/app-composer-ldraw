@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import {
   canonical,
+  guidePath,
   inspectHead,
   origin as reviewedOrigin,
   shareAlt,
@@ -96,7 +97,7 @@ export async function verifySeo({
   const xml = await sitemap.text();
   assert.deepEqual(
     [...xml.matchAll(/<loc>(.*?)<\/loc>/g)].map((match) => match[1]),
-    [canonical],
+    [canonical, publicOrigin + guidePath],
   );
   const missing = await fetchImpl(origin + "/not-a-page-seo-check", {
     signal: AbortSignal.timeout(15000),

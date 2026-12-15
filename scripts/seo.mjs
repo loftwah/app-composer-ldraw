@@ -8,6 +8,7 @@ import { resolve } from "node:path";
 
 export const origin = "https://ldraw.loftwah.com";
 export const pagePath = "/";
+export const guidePath = "/guide/";
 export const canonical = origin + pagePath;
 export const siteName = "LDraw";
 export const title = "LDraw — editable diagrams in your browser";
@@ -145,9 +146,7 @@ export function sitemapText() {
   return (
     '<?xml version="1.0" encoding="UTF-8"?>\n' +
     '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
-    "  <url><loc>" +
-    escape(canonical) +
-    "</loc></url>\n" +
+    [pagePath, guidePath].map((path) => `  <url><loc>${escape(origin + path)}</loc></url>\n`).join("") +
     "</urlset>\n"
   );
 }

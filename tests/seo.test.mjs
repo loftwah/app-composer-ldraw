@@ -66,14 +66,16 @@ test("the share card is a real 1200×630 PNG bound to its provenance", () => {
   assert.equal(provenance.ownerReview, "not recorded");
 });
 
-test("robots and sitemap describe exactly this one public page", () => {
+test("robots and sitemap describe the editor and its public guide", () => {
   assert.equal(read("public/robots.txt").toString("utf8"), robotsText());
   assert.equal(read("public/sitemap.xml").toString("utf8"), sitemapText());
   assert.match(
     robotsText(),
     /Sitemap: https:\/\/ldraw\.loftwah\.com\/sitemap\.xml/,
   );
-  assert.equal((sitemapText().match(/<loc>/g) || []).length, 1);
+  assert.deepEqual([...sitemapText().matchAll(/<loc>(.*?)<\/loc>/g)].map((match) => match[1]), [
+    "https://ldraw.loftwah.com/", "https://ldraw.loftwah.com/guide/",
+  ]);
 });
 
 test("the local release gate agrees with the committed source", () => {
