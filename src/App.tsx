@@ -128,6 +128,7 @@ function readDataUrl(blob: Blob): Promise<string> {
   });
 }
 
+const deviceTip = "Draw with touch or a mouse. Use a keyboard for labels. Choose Save editable to switch devices.";
 const newDrawingTip = "New drawing. Press R for a rectangle or open Examples to add a diagram.";
 
 export function App() {
@@ -196,7 +197,7 @@ export function App() {
   }, [appearance, theme]);
 
   useEffect(() => {
-    if (!notice) return;
+    if (!notice || notice === deviceTip) return;
     const timer = setTimeout(() => setNotice(""), 4200);
     return () => clearTimeout(timer);
   }, [notice]);
@@ -299,6 +300,7 @@ export function App() {
               "The latest local save was damaged. The previous save was recovered; download a copy.",
             );
         } else {
+          setNotice(deviceTip);
           let generated: ReturnType<typeof makePreset> = [];
           try {
             await preparePresetFont();
@@ -1355,7 +1357,7 @@ export function App() {
         </div>
       ) : null}
       {notice ? (
-        <div className="notice" role="status">
+        <div className={notice === deviceTip ? "notice device-tip" : "notice"} role="status">
           {notice === newDrawingTip && (
             <img src="/portfolio/thumbs/ldraw-line-studio.webp" alt="" width="64" height="36" />
           )}

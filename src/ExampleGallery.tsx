@@ -180,8 +180,9 @@ export function ExampleGallery({ project: initial, onClose, onAdd }: Props) {
         colours. Your drawing stays private.
       </p>
       <p>
-        On a phone, tap Zoom in to read the labels. Use a keyboard and mouse or
-        trackpad to draw. Touch drawing and phone downloads are unverified.
+        On a phone, tap Zoom in to read the labels. Draw by touch and use a
+        keyboard to edit text. We checked touch and downloads in a phone
+        emulator. Keep the editable file to continue on desktop.
       </p>
       <label className="example-colours">
         Example colours

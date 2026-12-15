@@ -269,6 +269,8 @@ button.primary:hover:not(:disabled) {
   min-height: 24px;
   padding: 0 7px;
 }
+.notice.device-tip { font-size: .875rem; line-height: 1.35; }
+.device-tip button { min-width: 44px; min-height: 44px; }
 .workshop-scene {
   justify-content: flex-start;
   flex-wrap: wrap;
