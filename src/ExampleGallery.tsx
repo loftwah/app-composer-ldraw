@@ -1,0 +1,182 @@
+import { useEffect, useRef, useState } from "react";
+import { exportToBlob } from "@excalidraw/excalidraw";
+import {
+  makePreset,
+  preparePresetFont,
+  presets,
+  projects,
+  type Preset,
+  type Project,
+} from "./presets";
+import { validateScene } from "./scene.mjs";
+
+type Example = {
+  key: Preset;
+  preview: string;
+  source: string;
+  elements: ReturnType<typeof makePreset>;
+};
+
+type Props = {
+  project: Project;
+  onClose: () => void;
+  onAdd: (example: Example) => boolean;
+};
+
+// Only the selected palette and native preset builders reach this dialog.
+// Serialising the current editor here would include unrelated private files.
+export function ExampleGallery({ project, onClose, onAdd }: Props) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [examples, setExamples] = useState<Example[]>([]);
+  const [expanded, setExpanded] = useState<Preset>();
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    const el = dialog.current!;
+    el.showModal();
+    let disposed = false;
+    const urls: string[] = [];
+    const local = (blob: Blob) => {
+      const url = URL.createObjectURL(blob);
+      urls.push(url);
+      return url;
+    };
+    async function build() {
+      await preparePresetFont();
+      // Render sequentially so the first drawing is usable immediately and
+      // closing the dialog stops the rest of the work.
+      for (const key of Object.keys(presets) as Preset[]) {
+        if (disposed) return;
+        const elements = makePreset(key, project);
+        const appState = { viewBackgroundColor: "#ffffff" };
+        const scene = validateScene({
+          type: "excalidraw",
+          version: 2,
+          source: "https://ldraw.loftwah.com",
+          elements,
+          appState,
+          files: {},
+        });
+        const blob = await exportToBlob({
+          elements,
+          files: {},
+          appState: {
+            ...appState,
+            exportBackground: true,
+            exportEmbedScene: false,
+          },
+          exportPadding: 28,
+          mimeType: "image/png",
+        });
+        if (disposed) return;
+        const preview = local(blob);
+        const source = local(
+          new Blob([JSON.stringify(scene)], { type: "application/json" }),
+        );
+        setExamples((previous) => [
+          ...previous,
+          { key, elements, preview, source },
+        ]);
+      }
+    }
+    void build().catch((failure) => {
+      if (!disposed)
+        setError(
+          failure instanceof Error
+            ? failure.message
+            : "Examples unavailable. Your drawing is unchanged.",
+        );
+    });
+    return () => {
+      disposed = true;
+      for (const url of urls) URL.revokeObjectURL(url);
+    };
+  }, [project]);
+
+  return (
+    <dialog
+      ref={dialog}
+      className="example-gallery"
+      aria-labelledby="examples-title"
+      onClose={onClose}
+      onKeyDown={(event) => {
+        event.stopPropagation();
+        if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "s")
+          event.preventDefault();
+      }}
+    >
+      <header>
+        <h2 id="examples-title">Editable examples</h2>
+        <button onClick={() => dialog.current?.close()}>Close</button>
+      </header>
+      <p>
+        Save an example as a separate .excalidraw file or add it beside your
+        drawing. New shapes use the {projects[project].label} palette.
+      </p>
+      <div className="example-grid">
+        {examples.map((example) => {
+          const { label, notes } = presets[example.key];
+          return (
+            <article key={example.key} aria-label={label}>
+              <div
+                className="example-paper"
+                id={"paper-" + example.key}
+                data-zoom={expanded === example.key || undefined}
+                tabIndex={expanded === example.key ? 0 : undefined}
+              >
+                <img src={example.preview} alt={label + " diagram"} />
+              </div>
+              <div className="example-title">
+                <h3>{label}</h3>
+                <button
+                  aria-controls={"paper-" + example.key}
+                  aria-expanded={expanded === example.key}
+                  aria-label={
+                    expanded === example.key
+                      ? "Fit " + label
+                      : "Zoom into " + label
+                  }
+                  onClick={() =>
+                    setExpanded(
+                      expanded === example.key ? undefined : example.key,
+                    )
+                  }
+                >
+                  {expanded === example.key ? "Fit" : "Zoom in"}
+                </button>
+              </div>
+              <p>{notes}</p>
+              <div className="example-actions">
+                <a
+                  href={example.source}
+                  download={`ldraw-${example.key}.excalidraw`}
+                  aria-label={`Save editable ${label}`}
+                >
+                  Save editable
+                </a>
+                <button
+                  className="primary"
+                  aria-label={`Add ${label} to canvas`}
+                  onClick={() => {
+                    if (onAdd(example)) dialog.current?.close();
+                    else
+                      setError(
+                        "Couldn’t add this example. Try again when the editor is ready.",
+                      );
+                  }}
+                >
+                  Add to canvas
+                </button>
+              </div>
+            </article>
+          );
+        })}
+      </div>
+      {error ? (
+        <p role="alert">{error}</p>
+      ) : examples.length < Object.keys(presets).length ? (
+        <p role="status">Drawing examples…</p>
+      ) : null}
+    </dialog>
+  );
+}

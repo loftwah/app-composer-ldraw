@@ -42,6 +42,7 @@ import {
 } from "./insertion.mjs";
 import { CopyImageButton } from "./CopyImageButton";
 import { artworkCustomData } from "./library.mjs";
+import { ExampleGallery } from "./ExampleGallery";
 import { LibraryDialog } from "./LibraryDialog";
 import {
   applyTheme,
@@ -146,6 +147,7 @@ export function App() {
   const [prefersDark, setPrefersDark] = useState(
     () => window.matchMedia("(prefers-color-scheme: dark)").matches,
   );
+  const [examplesOpen, setExamplesOpen] = useState(false);
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [eventTraysOffered, setEventTraysOffered] = useState(() => {
     const scenes = new URLSearchParams(window.location.search).getAll("scene");
@@ -1299,9 +1301,22 @@ export function App() {
           {fontError ? "Example font unavailable · " : ""}
           {status}
         </span>
-        <a className="drawing-guide-link" href="/guide/" target="_blank" rel="noreferrer">
-          Drawing guide
-        </a>
+        <div className="drawing-help">
+          <button
+            type="button"
+            aria-haspopup="dialog"
+            disabled={!ready || busy || Boolean(fontError)}
+            onClick={() => {
+              setToolbarOpen(false);
+              setExamplesOpen(true);
+            }}
+          >
+            Examples
+          </button>
+          <a className="drawing-guide-link" href="/guide/" target="_blank" rel="noreferrer">
+            Drawing guide
+          </a>
+        </div>
         <span>
           {offline
             ? "Offline workspace cached · new fonts may need a connection"
@@ -1376,6 +1391,34 @@ export function App() {
           </div>
         ) : null}
       </section>
+      {examplesOpen ? (
+        <ExampleGallery
+          project={project}
+          onClose={() => setExamplesOpen(false)}
+          onAdd={({ key, elements }) => {
+            if (!api || !ready || busy) return false;
+            const state = api.getAppState();
+            const drawing = isDarkBackground(state.viewBackgroundColor)
+              ? makePreset(key, project, 0, "#F4F4F5")
+              : elements;
+            const inserted = placeNearViewport(
+              drawing,
+              state,
+              api.getSceneElementsIncludingDeleted(),
+            );
+            if (!commitInserted(inserted, presets[key].label)) return false;
+            setPreset(key);
+            // After the modal restores focus, let native Undo and editing
+            // shortcuts operate on the newly selected elements immediately.
+            requestAnimationFrame(() =>
+              workspace.current
+                ?.querySelector<HTMLElement>(".canvas .excalidraw")
+                ?.focus({ preventScroll: true }),
+            );
+            return true;
+          }}
+        />
+      ) : null}
       <LibraryDialog
         open={libraryOpen}
         onClose={() => {

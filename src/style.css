@@ -1416,3 +1416,116 @@ kbd {
     border-color: transparent;
   }
 }
+
+.drawing-help {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex: none;
+}
+.drawing-help button {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  min-height: 28px;
+  color: var(--text);
+  font-size: .875rem;
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: .16em;
+}
+.example-gallery {
+  width: min(960px, 96vw);
+  max-width: 96vw;
+  max-height: 92dvh;
+  padding: 0 18px 18px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  overscroll-behavior: contain;
+}
+.example-gallery::backdrop { background: var(--overlay); }
+.example-gallery header {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:.6rem;
+  background: var(--surface);
+  position:sticky;
+  top:0;
+  padding: 12px 0;
+  border-bottom:1px solid var(--border);
+}
+.example-gallery h2, .example-gallery h3 {
+  margin:0;
+  font-family:"Space Grotesk", system-ui, sans-serif;
+  font-size: 1.25rem;
+  letter-spacing: -.025em;
+}
+.example-gallery p {
+  color:var(--muted);
+  font-size:.9375rem;
+  line-height:1.45;
+}
+.example-grid {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,345px),1fr));
+  gap:24px 18px;
+}
+.example-gallery article {
+  min-width:0;
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+}
+.example-paper {
+  aspect-ratio:2;
+  overflow:auto;
+  background:white;
+  border:1px solid var(--border);
+  border-radius:8px;
+}
+.example-gallery article p { margin:0 0 auto; }
+.example-actions { display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px; }
+.example-actions a {
+  display:inline-flex;
+  align-items:center;
+  color:var(--text);
+  text-underline-offset:.18em;
+}
+.example-gallery button,.example-actions a { min-height:44px; font-weight:600; font-size:.875rem; }
+@media (max-width:500px) {
+  .example-gallery { padding-inline:12px; }
+  .drawing-help { gap:.7rem; }
+  .workspace .save-status { gap:.5rem; }
+}
+
+.example-paper img {
+  display:block;
+  width:100%;
+  height:100%;
+  object-fit:contain;
+}
+.example-paper[data-zoom] img {
+  width:auto;
+  height:auto;
+  max-width:none;
+}
+.example-paper:focus-visible {
+  outline:3px solid var(--focus);
+}
+.example-title {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:.5rem;
+}
+.example-title button {
+  flex:none;
+  background:transparent;
+  border:0;
+  color:var(--muted);
+  text-decoration:underline;
+  text-underline-offset:.18em;
+}
