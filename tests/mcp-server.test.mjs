@@ -511,7 +511,11 @@ test("the real stdio entrypoint serves MCP and refuses a bad launch safely", asy
     command: process.execPath,
     args: [script, "--workspace", root],
     cwd: repoRoot,
-    env: { PATH: process.env.PATH ?? "", HOME: process.env.HOME ?? "" },
+    env: {
+      PATH: process.env.PATH ?? "",
+      HOME: process.env.HOME ?? "",
+      PLAYWRIGHT_CHROMIUM: join(root, "absent-browser"),
+    },
     stderr: "pipe",
   });
   let stderr = "";
@@ -529,6 +533,22 @@ test("the real stdio entrypoint serves MCP and refuses a bad launch safely", asy
     });
     assert.equal(created.isError, undefined);
     assert.ok((await stat(join(root, "stdio.excalidraw"))).size > 0);
+    if (process.env.LDRAW_RENDER_TEST === "1") {
+      const before = await readFile(join(root, "stdio.excalidraw"));
+      const refused = await client.callTool({
+        name: "ldraw_render_scene",
+        arguments: { path: "stdio.excalidraw", outputDir: "missing-browser" },
+      });
+      assert.equal(refused.isError, true);
+      const message = refused.content[0].text;
+      assert.match(message, /pnpm exec playwright install chromium/);
+      assert.ok(!message.includes(root));
+      assert.doesNotMatch(message, /absent-browser/);
+      assert.deepEqual(await readFile(join(root, "stdio.excalidraw")), before);
+      await assert.rejects(stat(join(root, "missing-browser", "drawing.png")), {
+        code: "ENOENT",
+      });
+    }
   } finally {
     await client.close();
   }

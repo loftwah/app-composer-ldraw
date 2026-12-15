@@ -48,8 +48,10 @@ export async function renderScene(
     throw new RenderRefusal("Add something to the drawing before rendering.");
   const build = await buildProvenance();
   const started = Date.now();
+  let editorReady = false;
   const result = await withBrowser(
     async ({ page, context }) => {
+      editorReady = true;
       const timer = setTimeout(() => {
         void context.close().catch(() => {});
       }, timeoutMs);
@@ -78,7 +80,13 @@ export async function renderScene(
       }
     },
     { appRoot: REPO_ROOT },
-  );
+  ).catch((error) => {
+    if (editorReady) throw error;
+    // Playwright launch diagnostics can include absolute paths and arguments.
+    throw new RenderRefusal(
+      "The local editor could not start. Check PLAYWRIGHT_CHROMIUM or run pnpm exec playwright install chromium in LDraw. Check the local build and loopback access, then retry. Your drawing is unchanged.",
+    );
+  });
   const png = Buffer.from(result.png, "base64");
   if (png.subarray(0, 8).toString("hex") !== "89504e470d0a1a0a")
     throw new RenderRefusal("The renderer did not return a real PNG.");
