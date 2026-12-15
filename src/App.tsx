@@ -1402,11 +1402,11 @@ export function App() {
               history.replaceState(history.state, "", location.pathname + location.search);
             }
           }}
-          onAdd={({ key, elements }) => {
+          onAdd={({ key, elements, project: palette }) => {
             if (!api || !ready || busy) return false;
             const state = api.getAppState();
             const drawing = isDarkBackground(state.viewBackgroundColor)
-              ? makePreset(key, project, 0, "#F4F4F5")
+              ? makePreset(key, palette, 0, "#F4F4F5")
               : elements;
             const inserted = placeNearViewport(
               drawing,

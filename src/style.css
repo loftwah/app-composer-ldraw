@@ -1531,3 +1531,12 @@ kbd {
   text-decoration:underline;
   text-underline-offset:.18em;
 }
+
+.example-colours {
+  display:flex; align-items:center; flex-wrap:wrap; gap:.5rem 1rem;
+  margin:0 0 1rem; font-weight:600;
+}
+.example-colours select { min-height:44px; max-width:100%; }
+.example-actions .copy-image-status { order:1; }
+.example-actions { align-items:center; }
+.example-actions button { flex:auto; }

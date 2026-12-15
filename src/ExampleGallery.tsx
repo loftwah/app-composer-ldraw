@@ -8,10 +8,13 @@ import {
   type Preset,
   type Project,
 } from "./presets";
+import { CopyImageButton } from "./CopyImageButton";
 import { validateScene } from "./scene.mjs";
 
 type Example = {
   key: Preset;
+  project: Project;
+  image: Blob;
   preview: string;
   source: string;
   elements: ReturnType<typeof makePreset>;
@@ -25,15 +28,18 @@ type Props = {
 
 // Only the selected palette and native preset builders reach this dialog.
 // Serialising the current editor here would include unrelated private files.
-export function ExampleGallery({ project, onClose, onAdd }: Props) {
+export function ExampleGallery({ project: initial, onClose, onAdd }: Props) {
+  const [project, setProject] = useState(initial);
   const dialog = useRef<HTMLDialogElement>(null);
   const [examples, setExamples] = useState<Example[]>([]);
   const [expanded, setExpanded] = useState<Preset>();
   const [error, setError] = useState("");
 
   useEffect(() => {
-    const el = dialog.current!;
-    el.showModal();
+    dialog.current!.showModal();
+  }, []);
+
+  useEffect(() => {
     let disposed = false;
     const urls: string[] = [];
     const local = (blob: Blob) => {
@@ -75,7 +81,7 @@ export function ExampleGallery({ project, onClose, onAdd }: Props) {
         );
         setExamples((previous) => [
           ...previous,
-          { key, elements, preview, source },
+          { key, elements, preview, source, project, image: blob },
         ]);
       }
     }
@@ -110,19 +116,36 @@ export function ExampleGallery({ project, onClose, onAdd }: Props) {
         <button onClick={() => dialog.current?.close()}>Close</button>
       </header>
       <p>
-        Save a PNG for a slide or an editable .excalidraw file. Both contain
-        only the example. Add to canvas puts it beside your drawing in the{" "}
-        {projects[project].label} palette.
+        Copy a picture for a slide or save an editable .excalidraw file. Only
+        the example is included. Add to canvas puts it beside your drawing.
       </p>
       <p>
-        On a phone, tap Zoom in to read the labels. Use a keyboard and mouse
-        or trackpad to draw. Touch drawing and phone downloads are unverified.
+        On a phone, tap Zoom in to read the labels. Use a keyboard and mouse or
+        trackpad to draw. Touch drawing and phone downloads are unverified.
       </p>
+      <label className="example-colours">
+        Example colours
+        <select
+          value={project}
+          onChange={(event) => {
+            setExamples([]);
+            setError("");
+            setExpanded(undefined);
+            setProject(event.target.value as Project);
+          }}
+        >
+          {Object.entries(projects).map(([key, value]) => (
+            <option key={key} value={key}>
+              {value.label}
+            </option>
+          ))}
+        </select>
+      </label>
       <div className="example-grid">
         {examples.map((example) => {
           const { label, notes } = presets[example.key];
           return (
-            <article key={example.key} aria-label={label}>
+            <article key={example.project + example.key} aria-label={label}>
               <div
                 className="example-paper"
                 id={"paper-" + example.key}
@@ -166,6 +189,10 @@ export function ExampleGallery({ project, onClose, onAdd }: Props) {
                 >
                   Save PNG
                 </a>
+                <CopyImageButton
+                  image={() => example.image}
+                  fallback="Choose Save PNG instead."
+                />
                 <button
                   className="primary"
                   aria-label={`Add ${label} to canvas`}

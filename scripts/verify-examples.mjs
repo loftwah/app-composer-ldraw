@@ -1,12 +1,23 @@
 /* Optional offline browser replay after pnpm build. Use --live for the released origin. */
+import { createHash } from "node:crypto";
 import { withBrowser } from "./browser.mjs";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { validateScene } from "../src/scene.mjs";
-import { presetCatalog } from "../src/diagrams.mjs";
+import { presetCatalog, projects } from "../src/diagrams.mjs";
 const live = process.argv.includes("--live");
 await withBrowser(async ({ context, origin }) => {
   const p = await context.newPage();
+  // Exercise the clipboard boundary without replacing the user's clipboard.
+  await p.addInitScript(() => {
+    Object.defineProperty(navigator, "clipboard", {
+      value: {
+        async write([item]) {
+          window.testImage = await item.getType("image/png");
+        },
+      },
+    });
+  });
   await p.goto((live ? "https://ldraw.loftwah.com" : origin) + "/#examples");
   await p.waitForFunction(() => window.ldraw);
   await p.locator("dialog.example-gallery img").nth(5).waitFor();
@@ -37,6 +48,14 @@ await withBrowser(async ({ context, origin }) => {
       .evaluateAll((images) => Promise.all(images.map((i) => i.decode())));
     assert(await dialog.evaluate((d) => d.scrollWidth === d.clientWidth));
     console.log(width, "six offline previews");
+    const palette = dialog.getByLabel("Example colours");
+    await palette.selectOption("music");
+    await palette.selectOption("game");
+    await dialog.locator("img").nth(5).waitFor();
+    assert.equal(await dialog.locator("img").count(), 6);
+    assert.equal(await palette.inputValue(), "game");
+    if (process.env.CAPTURE_EXAMPLES)
+      await p.screenshot({ path: "output/examples-palette/" + width + ".png" });
     await button("Zoom into Portfolio map").click();
     assert(
       await p
@@ -57,8 +76,24 @@ await withBrowser(async ({ context, origin }) => {
       p.waitForEvent("download"),
       png.click(),
     ]);
+    await card.getByRole("button", { name: "Copy image" }).click();
+    await card.getByText("PNG copied to clipboard.").waitFor();
+    const copied = await p.evaluate(async () =>
+      Array.from(
+        new Uint8Array(
+          await crypto.subtle.digest(
+            "SHA-256",
+            await window.testImage.arrayBuffer(),
+          ),
+        ),
+      ),
+    );
     assert.equal(picture.suggestedFilename(), "ldraw-portfolio.png");
     const bytes = await readFile(await picture.path());
+    assert.deepEqual(
+      Buffer.from(copied),
+      createHash("sha256").update(bytes).digest(),
+    );
     assert.equal(bytes.subarray(0, 8).toString("hex"), "89504e470d0a1a0a");
     assert.deepEqual(
       [bytes.readUInt32BE(16), bytes.readUInt32BE(20)],
@@ -90,7 +125,12 @@ await withBrowser(async ({ context, origin }) => {
           (e) => !initial.some((previous) => previous.id === e.id),
         ),
       );
-      if (label === "Game loop") game = raw;
+      if (label === "Game loop") {
+        game = raw;
+        assert(
+          scene.elements.some((el) => el.strokeColor === projects.game.stroke),
+        );
+      }
       console.log(label, scene.elements.length);
     }
     assert.deepEqual(
@@ -100,6 +140,15 @@ await withBrowser(async ({ context, origin }) => {
     await button("Add Game loop to canvas").click();
     await dialog.waitFor({ state: "hidden" });
     const added = await read();
+    assert.equal(
+      await p.getByLabel("New content", { exact: true }).inputValue(),
+      "composer",
+    );
+    assert(
+      added
+        .slice(initial.length)
+        .some((el) => el.strokeColor === projects.game.stroke),
+    );
     const ids = added.map((e) => e.id);
     assert.equal(new Set(ids).size, added.length);
     assert.deepEqual(
