@@ -12,7 +12,11 @@ import { access, readFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { validateScene } from "../../src/scene.mjs";
-import { sceneAndExports, withBrowser } from "../browser.mjs";
+import {
+  BrowserActionTimeout,
+  sceneAndExports,
+  withBrowser,
+} from "../browser.mjs";
 
 export const REPO_ROOT = resolve(
   fileURLToPath(new URL("../..", import.meta.url)),
@@ -50,37 +54,34 @@ export async function renderScene(
   const started = Date.now();
   let editorReady = false;
   const result = await withBrowser(
-    async ({ page, context }) => {
+    async ({ page }) => {
       editorReady = true;
-      const timer = setTimeout(() => {
-        void context.close().catch(() => {});
-      }, timeoutMs);
-      try {
-        await page.evaluate(async (input) => {
-          const { revision } = window.ldraw.readScene();
-          await window.ldraw.replaceScene(input, {
-            expectedRevision: revision,
-          });
-        }, scene);
-        const rendered = await sceneAndExports(page);
-        for (const element of scene.elements)
-          assert.ok(
-            rendered.scene.elements.some((next) => next.id === element.id),
-            `Element ID lost: ${element.id}`,
-          );
-        for (const [key, file] of Object.entries(scene.files ?? {}))
-          assert.equal(
-            rendered.scene.files[key]?.dataURL,
-            file.dataURL,
-            "Embedded image changed",
-          );
-        return rendered;
-      } finally {
-        clearTimeout(timer);
-      }
+      await page.evaluate(async (input) => {
+        const { revision } = window.ldraw.readScene();
+        await window.ldraw.replaceScene(input, {
+          expectedRevision: revision,
+        });
+      }, scene);
+      const rendered = await sceneAndExports(page);
+      for (const element of scene.elements)
+        assert.ok(
+          rendered.scene.elements.some((next) => next.id === element.id),
+          `Element ID lost: ${element.id}`,
+        );
+      for (const [key, file] of Object.entries(scene.files ?? {}))
+        assert.equal(
+          rendered.scene.files[key]?.dataURL,
+          file.dataURL,
+          "Embedded image changed",
+        );
+      return rendered;
     },
-    { appRoot: REPO_ROOT },
+    { appRoot: REPO_ROOT, actionTimeoutMs: timeoutMs },
   ).catch((error) => {
+    if (error instanceof BrowserActionTimeout)
+      throw new RenderRefusal(
+        "The local render timed out. Your drawing is unchanged. Try a smaller scene or retry after closing other renders.",
+      );
     if (editorReady) throw error;
     // Playwright launch diagnostics can include absolute paths and arguments.
     throw new RenderRefusal(

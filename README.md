@@ -216,7 +216,17 @@ pnpm render drawing.excalidraw output/rendered
 Rendering requires a built app and local Playwright Chromium. The CLI and MCP
 tool run the editor on loopback, import through the same validated API, check IDs
 and image bytes, and write editable/PNG/SVG files. One owned temporary profile
-and download root is removed in `finally`; output is deliberately retained.
+and download root is removed on exit. Requested exports stay in the selected
+folder. The browser starts muted. The local rendering action has two minutes
+and other browser checks default to five minutes. A stalled action closes its
+own browser and loopback server. Interrupting a process drains all of its
+registered browser runs.
+
+After building on macOS or Linux, run `node scripts/verify-owned-browser.mjs`
+to check normal return, a thrown error, timeout, interrupt, termination and
+hangup. It checks the owned browser process, listener and temporary directory
+after each run and keeps a separate listener open as a control. This check
+does not inspect other profiles or recover resources after a forced kill.
 
 ## Maintain the collection
 

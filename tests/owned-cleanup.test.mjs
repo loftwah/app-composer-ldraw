@@ -45,6 +45,7 @@ test("teardown is idempotent, balanced and failures stay visible", async () => {
 for (const [signal, code] of [
   ["SIGINT", 130],
   ["SIGTERM", 143],
+  ["SIGHUP", 129],
 ]) {
   test(`${signal} drains once, ignores repeats and preserves the exit code`, async (t) => {
     const root = await mkdtemp(join(tmpdir(), "ldraw-owned-cleanup-"));
@@ -54,16 +55,20 @@ for (const [signal, code] of [
     t.after(() => rm(root, { recursive: true, force: true }));
     const childCode = `
       import { createOwnedCleanup } from ${JSON.stringify(helper)};
+      import assert from "node:assert/strict";
       import { writeFile } from "node:fs/promises";
       setInterval(() => {}, 1000); // keep the event loop alive until signalled
       let calls = 0;
       const owned = createOwnedCleanup(async () => {
         calls += 1;
+        assert.throws(() => createOwnedCleanup(async () => {}).install(),/shutting down/);
         await writeFile(process.env.LDRAW_CLEANUP_STARTED, "started");
         await new Promise((resolve) => setTimeout(resolve, 150));
         await writeFile(process.env.LDRAW_CLEANUP_MARKER, String(calls));
       });
       owned.install();
+      // A faster second render must not exit while the first is draining.
+      createOwnedCleanup(async () => {}).install();
       await writeFile(process.env.LDRAW_CLEANUP_READY, "ready");
       await new Promise(() => {});
     `;

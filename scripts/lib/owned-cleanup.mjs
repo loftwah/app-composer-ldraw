@@ -1,67 +1,49 @@
-// Bounded, idempotent teardown for task-owned ephemeral browser tests.
-// The proven `finally` path still handles normal completion and thrown errors.
-// SIGINT/SIGTERM are different: Node's default handler exits the process
-// immediately, so no JavaScript `finally` runs and owned browsers/listeners/temp
-// roots survive. Install a narrow handler that drains the same teardown once,
-// then exits with the conventional code. No global kills or broad cleanup.
+// One signal may reach several concurrent browser runs in the local MCP host.
+// Let every registered run drain before exiting, including on repeat signals.
+const EXIT_CODES = { SIGINT: 130, SIGTERM: 143, SIGHUP: 129 };
+const active = new Set();
+const listeners = new Map();
+let stopping = false;
 
-const EXIT_CODES = { SIGINT: 130, SIGTERM: 143 };
-const DEFAULT_TIMEOUT_MS = 5_000;
+function stop(signal) {
+  if (stopping) return;
+  stopping = true;
+  const code = EXIT_CODES[signal];
+  // Playwright launch has its own 20s deadline. Leave room for close and rm.
+  const bail = setTimeout(() => {
+    console.error("Owned browser cleanup timed out.");
+    process.exit(code);
+  }, 30_000);
+  void Promise.allSettled(Array.from(active, (clean) => clean())).then(
+    (results) => {
+      clearTimeout(bail);
+      if (results.some((result) => result.status === "rejected"))
+        console.error("Owned browser cleanup failed.");
+      process.exit(code);
+    },
+  );
+}
 
-export function createOwnedCleanup(
-  teardown,
-  { timeoutMs = DEFAULT_TIMEOUT_MS } = {},
-) {
+export function createOwnedCleanup(teardown) {
   let pending;
-  let handling = false;
-  const listeners = new Map();
-
-  // Normal completion propagates teardown failures. On interruption, the
-  // diagnostic accompanies the conventional signal exit code.
-  const clean = () => {
-    if (!pending) pending = Promise.resolve().then(teardown);
-    return pending;
-  };
-
+  const clean = () => (pending ??= Promise.resolve().then(teardown));
   const uninstall = () => {
+    active.delete(clean);
+    if (active.size || stopping) return;
     for (const [name, listener] of listeners)
       process.removeListener(name, listener);
     listeners.clear();
   };
-
-  const handleSignal = (signal) => {
-    if (handling) return;
-    handling = true;
-    const code = EXIT_CODES[signal] ?? 1;
-    // Last resort if owned teardown hangs: never keep the process alive.
-    const bail = setTimeout(() => {
-      console.error(`Owned browser cleanup timed out after ${timeoutMs}ms.`);
-      process.exit(code);
-    }, timeoutMs);
-    bail.unref();
-    const finish = () => {
-      clearTimeout(bail);
-      uninstall();
-      process.exit(code);
-    };
-    // Listeners stay installed until teardown settles, so a repeat signal is
-    // ignored instead of restoring the default kill. The `handling` flag keeps
-    // it from starting a second teardown.
-    void clean().then(finish, (error) => {
-      console.error("Owned browser cleanup failed:", error.message);
-      finish();
-    });
-  };
-
   const install = () => {
+    if (stopping) throw new Error("Browser runner is shutting down.");
+    active.add(clean);
     for (const signal of Object.keys(EXIT_CODES)) {
       if (listeners.has(signal)) continue;
-      const listener = () => handleSignal(signal);
+      const listener = () => stop(signal);
       listeners.set(signal, listener);
       process.on(signal, listener);
     }
     return uninstall;
   };
-
   return { clean, install, uninstall };
 }

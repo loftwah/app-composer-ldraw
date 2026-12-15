@@ -1,5 +1,6 @@
 import { createServer } from "node:http";
-import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { mkdtempSync } from "node:fs";
+import { lstat, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { extname, join, resolve } from "node:path";
 import { chromium } from "playwright";
@@ -21,8 +22,20 @@ const contentTypes = {
   ".woff2": "font/woff2",
   ".wasm": "application/wasm",
 };
+export class BrowserActionTimeout extends Error {}
+
 export async function withBrowser(action, options = {}) {
-  const temporaryRoot = await mkdtemp(join(tmpdir(), "ldraw-owned-"));
+  const actionTimeoutMs = options.actionTimeoutMs ?? 300_000;
+  if (
+    !Number.isSafeInteger(actionTimeoutMs) ||
+    actionTimeoutMs <= 0 ||
+    actionTimeoutMs > 2147483647
+  )
+    throw new RangeError(
+      "Provide a positive browser action timeout in milliseconds.",
+    );
+  let temporaryRoot;
+  let closing = false;
   const assetRoot = resolve(options.appRoot ?? process.cwd(), "dist");
   let context;
   let launch;
@@ -71,6 +84,7 @@ export async function withBrowser(action, options = {}) {
   // Every owned resource is attempted even when an earlier step fails, and the
   // first failure is rethrown so normal teardown errors stay visible.
   const cleanup = async () => {
+    closing = true;
     const failures = [];
     const attempt = async (step) => {
       try {
@@ -84,19 +98,42 @@ export async function withBrowser(action, options = {}) {
     if (launch) await attempt(async () => (context = await launch));
     await attempt(() => context?.close());
     await attempt(closeServer);
-    await attempt(() => rm(temporaryRoot, { recursive: true, force: true }));
+    if (temporaryRoot)
+      await attempt(() => rm(temporaryRoot, { recursive: true, force: true }));
+    if (server.listening || context?.browser()?.isConnected())
+      failures.push(new Error("An owned browser or listener remains active."));
+    if (temporaryRoot)
+      await attempt(async () => {
+        try {
+          await lstat(temporaryRoot);
+        } catch (error) {
+          if (error.code === "ENOENT") return;
+          throw error;
+        }
+        throw new Error("Owned browser temporary root still exists.");
+      });
     if (failures.length) throw failures[0];
   };
   // Normal completion and thrown errors keep the proven finally cleanup. A
   // SIGINT/SIGTERM otherwise exits before that finally runs; the same teardown
   // is drained once by the signal handler and the exit code is preserved.
+  let actionTimer;
   const owned = createOwnedCleanup(cleanup);
   owned.install();
   try {
-    await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+    // Install ownership before allocating a profile. Do not yield between
+    // accepting this run and recording its temporary path.
+    temporaryRoot = mkdtempSync(join(tmpdir(), "ldraw-owned-"));
+    await new Promise((resolve, reject) => {
+      server.once("error", reject);
+      server.listen(0, "127.0.0.1", resolve);
+    });
+    if (closing) throw new Error("Browser runner is shutting down.");
     const origin = `http://127.0.0.1:${server.address().port}`;
     launch = chromium.launchPersistentContext(join(temporaryRoot, "profile"), {
       headless: true,
+      args: ["--mute-audio"],
+      timeout: 20_000,
       chromiumSandbox: false,
       ...(process.env.PLAYWRIGHT_CHROMIUM
         ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM }
@@ -108,8 +145,10 @@ export async function withBrowser(action, options = {}) {
       // handlers would close the browser and exit before our cleanup ran.
       handleSIGINT: false,
       handleSIGTERM: false,
+      handleSIGHUP: false,
     });
     context = await launch;
+    if (closing) throw new Error("Browser runner is shutting down.");
     const browserErrors = [];
     const externalRequests = [];
     context.on("page", (page) =>
@@ -123,15 +162,26 @@ export async function withBrowser(action, options = {}) {
     await options.beforeNavigate?.({ page, context, origin });
     await page.goto(origin, { waitUntil: "networkidle" });
     await page.waitForFunction(() => Boolean(window.ldraw));
-    return await action({
-      context,
-      page,
-      origin,
-      temporaryRoot,
-      browserErrors,
-      externalRequests,
+    const deadline = new Promise((_, reject) => {
+      actionTimer = setTimeout(
+        () =>
+          reject(new BrowserActionTimeout("Owned browser action timed out.")),
+        actionTimeoutMs,
+      );
     });
+    return await Promise.race([
+      deadline,
+      action({
+        context,
+        page,
+        origin,
+        temporaryRoot,
+        browserErrors,
+        externalRequests,
+      }),
+    ]);
   } finally {
+    clearTimeout(actionTimer);
     // Keep the signal listeners installed until teardown settles: a signal
     // during cleanup must not restore Node's immediate default exit.
     try {

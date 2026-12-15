@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
 import { createLdrawMcp, launchScope } from "../scripts/mcp/server.mjs";
 import { measureText } from "../scripts/mcp/metrics.mjs";
+import { renderScene, RenderRefusal } from "../scripts/mcp/renderer.mjs";
 import { withBrowser } from "../scripts/browser.mjs";
 
 const enabled = process.env.LDRAW_RENDER_TEST === "1";
@@ -71,6 +72,18 @@ test(
         },
       });
       assert.equal(modified.isError, undefined);
+
+      const file = join(root, "app-composer.excalidraw");
+      const original = await readFile(file, "utf8");
+      await assert.rejects(
+        renderScene(JSON.parse(original), { timeoutMs: 1 }),
+        (error) =>
+          error instanceof RenderRefusal &&
+          error.message.includes("timed out") &&
+          !error.message.includes(root),
+      );
+      assert.equal(await readFile(file, "utf8"), original);
+      assert.deepEqual(await readdir(root), ["app-composer.excalidraw"]);
 
       const rendered = await client.callTool({
         name: "ldraw_render_scene",
