@@ -11,6 +11,57 @@ import {
 import { CopyImageButton } from "./CopyImageButton";
 import { validateScene } from "./scene.mjs";
 
+export function exampleLink(hash: string) {
+  const match = /^#examples\/(\w+)\/(\w+)$/.exec(hash);
+  if (!match) return;
+  const key = (Object.keys(presets) as Preset[]).find((id) => id === match[1]);
+  const project = (Object.keys(projects) as Project[]).find(
+    (id) => id === match[2],
+  );
+  return key && project ? { key, project } : undefined;
+}
+
+function CopyExampleLink({ example }: { example: Example }) {
+  const [state, setState] = useState<"ready" | "copied" | "manual">("ready");
+  const url = new URL(
+    "/#examples/" + example.key + "/" + example.project,
+    location.origin,
+  ).href;
+  const label = presets[example.key].label;
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(url);
+      setState("copied");
+    } catch {
+      setState("manual");
+    }
+  }
+  return (
+    <>
+      <button
+        type="button"
+        aria-label={"Copy link to " + label}
+        onClick={() => void copy()}
+      >
+        Copy link
+      </button>
+      <span className="copy-image-status" role="status">
+        {state === "copied" && "Example link copied."}
+        {state === "manual" && (
+          <label>
+            Copy this example link
+            <input
+              readOnly
+              value={url}
+              onFocus={(event) => event.target.select()}
+            />
+          </label>
+        )}
+      </span>
+    </>
+  );
+}
+
 type Example = {
   key: Preset;
   project: Project;
@@ -29,7 +80,8 @@ type Props = {
 // Only the selected palette and native preset builders reach this dialog.
 // Serialising the current editor here would include unrelated private files.
 export function ExampleGallery({ project: initial, onClose, onAdd }: Props) {
-  const [project, setProject] = useState(initial);
+  const [linked] = useState(() => exampleLink(location.hash));
+  const [project, setProject] = useState(linked?.project ?? initial);
   const dialog = useRef<HTMLDialogElement>(null);
   const [examples, setExamples] = useState<Example[]>([]);
   const [expanded, setExpanded] = useState<Preset>();
@@ -51,7 +103,9 @@ export function ExampleGallery({ project: initial, onClose, onAdd }: Props) {
       await preparePresetFont();
       // Render sequentially so the first drawing is usable immediately and
       // closing the dialog stops the rest of the work.
-      for (const key of Object.keys(presets) as Preset[]) {
+      const keys = Object.keys(presets) as Preset[];
+      if (linked) keys.unshift(...keys.splice(keys.indexOf(linked.key), 1));
+      for (const key of keys) {
         if (disposed) return;
         const elements = makePreset(key, project);
         const appState = { viewBackgroundColor: "#ffffff" };
@@ -97,7 +151,7 @@ export function ExampleGallery({ project: initial, onClose, onAdd }: Props) {
       disposed = true;
       for (const url of urls) URL.revokeObjectURL(url);
     };
-  }, [project]);
+  }, [project, linked]);
 
   return (
     <dialog
@@ -116,8 +170,8 @@ export function ExampleGallery({ project: initial, onClose, onAdd }: Props) {
         <button onClick={() => dialog.current?.close()}>Close</button>
       </header>
       <p>
-        Copy a picture for a slide or save an editable .excalidraw file. Only
-        the example is included. Add to canvas puts it beside your drawing.
+        Copy a picture for a slide or send a link to this example in your chosen
+        colours. Your drawing stays private.
       </p>
       <p>
         On a phone, tap Zoom in to read the labels. Use a keyboard and mouse or
@@ -189,7 +243,9 @@ export function ExampleGallery({ project: initial, onClose, onAdd }: Props) {
                 >
                   Save PNG
                 </a>
+                <CopyExampleLink example={example} />
                 <CopyImageButton
+                  label={"Copy image of " + label}
                   image={() => example.image}
                   fallback="Choose Save PNG instead."
                 />

@@ -12,6 +12,10 @@ await withBrowser(async ({ context, origin }) => {
   await p.addInitScript(() => {
     Object.defineProperty(navigator, "clipboard", {
       value: {
+        async writeText(text) {
+          if (window.refuseCopy) throw new Error("Clipboard disabled");
+          window.exampleLink = text;
+        },
         async write([item]) {
           window.testImage = await item.getType("image/png");
         },
@@ -66,6 +70,36 @@ await withBrowser(async ({ context, origin }) => {
     // Download the actual example image while offline. The gallery uses
     // the existing full-size preview, never a screenshot of the canvas.
     const card = dialog.getByRole("article", { name: "Portfolio map" });
+    const share = card.getByRole("button", {
+      name: "Copy link to Portfolio map",
+    });
+    await p.evaluate(() => (window.refuseCopy = true));
+    await share.click();
+    const url = new URL("/#examples/portfolio/game", p.url()).href;
+    assert.equal(
+      await card.getByLabel("Copy this example link").inputValue(),
+      url,
+    );
+    await p.evaluate(() => (window.refuseCopy = false));
+    await share.click();
+    assert.equal(await p.evaluate(() => window.exampleLink), url);
+    if (width === 390) {
+      const recipient = await context.newPage();
+      await recipient.goto(url.replace("/portfolio/", "/release/"));
+      await recipient.locator("dialog.example-gallery img").first().waitFor();
+      assert.equal(
+        await recipient
+          .locator("dialog.example-gallery h3")
+          .first()
+          .textContent(),
+        "Music release",
+      );
+      assert.equal(
+        await recipient.getByLabel("Example colours").inputValue(),
+        "game",
+      );
+      await recipient.close();
+    }
     const png = card.getByRole("link", { name: "Save PNG of Portfolio map" });
     const image = card.locator("img");
     assert.equal(

@@ -42,7 +42,7 @@ import {
 } from "./insertion.mjs";
 import { CopyImageButton } from "./CopyImageButton";
 import { artworkCustomData } from "./library.mjs";
-import { ExampleGallery } from "./ExampleGallery";
+import { ExampleGallery, exampleLink } from "./ExampleGallery";
 import { LibraryDialog } from "./LibraryDialog";
 import {
   applyTheme,
@@ -148,7 +148,7 @@ export function App() {
     () => window.matchMedia("(prefers-color-scheme: dark)").matches,
   );
   const [examplesOpen, setExamplesOpen] = useState(
-    () => window.location.hash === "#examples",
+    () => window.location.hash === "#examples" || Boolean(exampleLink(window.location.hash)),
   );
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [eventTraysOffered, setEventTraysOffered] = useState(() => {
@@ -1398,7 +1398,7 @@ export function App() {
           project={project}
           onClose={() => {
             setExamplesOpen(false);
-            if (window.location.hash === "#examples") {
+            if (window.location.hash === "#examples" || Boolean(exampleLink(window.location.hash))) {
               history.replaceState(history.state, "", location.pathname + location.search);
             }
           }}

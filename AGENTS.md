@@ -1,5 +1,14 @@
 # LDraw
 
+Check the current branch, instructions, holds and live build when resuming. Verify facts against the relevant source symbols and release receipt. Prior memory cannot override owner permissions.
+
+| Task | Entry point |
+| --- | --- |
+| Visible changes | [Design workflow](.agents/skills/woodhouse-design/SKILL.md) and the portfolio guidance below |
+| Examples | [Gallery](src/ExampleGallery.tsx) and [preset catalogue](src/diagrams.mjs). Run `node scripts/verify-examples.mjs` after a build and add `--live` after deployment. |
+| Local agent rendering | [Local agent use](README.md#local-agent-use). Run `LDRAW_RENDER_TEST=1 node --test tests/mcp-render.test.mjs tests/mcp-server.test.mjs` with a built editor. |
+| Release | [Independent release](README.md#independent-release). The guarded command runs audit, checks, build and qualification. Verify the affected live interaction separately. |
+
 ## Portfolio design bar
 
 Apply Composer's [portfolio design direction](https://github.com/loftwah/app-composer/blob/main/docs/visual-direction.md#portfolio-design-bar) to changes people see, read or touch. [Owner brief](https://github.com/loftwah/app-composer/issues/1422)

@@ -25,9 +25,11 @@ export async function imageFileAsPng(file: string, sha256: string): Promise<Blob
 export function CopyImageButton({
   image,
   fallback,
+  label,
 }: {
   image: () => Blob | Promise<Blob>;
   fallback: string;
+  label?: string;
 }) {
   const [copying, setCopying] = useState(false);
   const [status, setStatus] = useState("");
@@ -56,7 +58,7 @@ export function CopyImageButton({
 
   return (
     <>
-      <button type="button" onClick={() => void copy()} disabled={copying}>
+      <button type="button" aria-label={label} onClick={() => void copy()} disabled={copying}>
         {copying ? "Copying…" : "Copy image"}
       </button>
       <span className="copy-image-status" role="status">

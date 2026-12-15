@@ -129,6 +129,12 @@ preserves 16:9. At 1× the result is 1920 × 1080; at 2× it is 3840 × 2160. Ot
 drawings keep the documented 24 px padding. Uncheck **Background** for a
 transparent export.
 
+## Share an example
+
+Open [Examples](https://ldraw.loftwah.com/#examples) and choose a colour palette. Copy image puts the example PNG on your clipboard. If the browser refuses access, choose Save PNG. Copy link opens the chosen example first in the same colours, such as [Music release](https://ldraw.loftwah.com/#examples/release/music). The link carries only the example and palette names.
+
+Choose Save editable for the example on its own. Add to canvas places it beside your work. The editor keeps your existing colour selection. Use Undo to remove the insertion.
+
 ## Drawings, storage and export
 
 The canvas retains Excalidraw's drawing, text, arrows, images, selection,
