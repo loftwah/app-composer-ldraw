@@ -154,8 +154,16 @@ for (const width of [320, 390, 1440])
     await dialog.getByLabel("Close export preview").click();
     if (live) {
       await page.locator(".composer-return").click();
-      await page.waitForURL("https://composer.loftwah.com/**");
-      assert(await page.locator("body").innerText());
+      await page.waitForURL(
+        (url) =>
+          [
+            "https://composer.loftwah.com/",
+            "https://maestro.loftwah.com/",
+          ].includes(url.href),
+        { waitUntil: "domcontentloaded", timeout: 20000 },
+      );
+      assert.match(await page.title(), /Maestro|App Composer/);
+      console.log(width, "returned to", page.url());
     }
     console.log(
       width,
