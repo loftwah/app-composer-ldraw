@@ -10,6 +10,7 @@ import {
 } from "react";
 import {
   CaptureUpdateAction,
+  newElementWith,
   convertToExcalidrawElements,
   Excalidraw,
   exportToBlob,
@@ -417,7 +418,8 @@ export function App() {
   const replace = useCallback(
     async (scene: unknown, expectedRevision: string) => {
       if (!api) throw new Error("The editor is still opening.");
-      if (capture().revision !== expectedRevision)
+      const before = capture();
+      if (before.revision !== expectedRevision)
         throw new Error(
           "The drawing changed. Read the current revision before replacing it.",
         );
@@ -432,9 +434,32 @@ export function App() {
         throw new Error(
           "The drawing changed during import. Your edits were preserved.",
         );
+      // A local client may edit native JSON without updating versionNonce.
+      // Excalidraw skips those edits in history. Refresh only changed elements
+      // that reuse the live nonce, leaving untouched objects and IDs alone.
+      const prior = new Map<string, string>();
+      for (const element of before.scene.elements)
+        prior.set(element.id, JSON.stringify(element));
+      const changed = new Set<string>();
+      for (const element of checked.elements)
+        if (
+          prior.has(element.id) &&
+          prior.get(element.id) !== JSON.stringify(element)
+        )
+          changed.add(element.id);
+      const live = new Map(
+        api
+          .getSceneElementsIncludingDeleted()
+          .map((e) => [e.id, e.versionNonce]),
+      );
+      const elements = restored.elements.map((element) =>
+        changed.has(element.id) && live.get(element.id) === element.versionNonce
+          ? newElementWith(element, {}, true)
+          : element,
+      );
       api.addFiles(Object.values(restored.files ?? {}));
       api.updateScene({
-        elements: restored.elements,
+        elements,
         appState: { ...restored.appState, theme: themeRef.current },
         captureUpdate: CaptureUpdateAction.IMMEDIATELY,
       });

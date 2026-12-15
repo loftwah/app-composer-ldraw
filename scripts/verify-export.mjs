@@ -61,6 +61,61 @@ for (const width of [320, 390, 1440])
         .readScene()
         .scene.elements.some((e) => e.text === "Open studio"),
     );
+    const read = () =>
+      page.evaluate(() =>
+        window.ldraw
+          .readScene()
+          .scene.elements.find((e) => e.text === "Open studio" && !e.isDeleted),
+      );
+    const human = await read();
+    await page.keyboard.press("ArrowRight");
+    await page.waitForFunction(
+      ({ id, x }) =>
+        window.ldraw
+          .readScene()
+          .scene.elements.some((e) => e.id === id && e.x !== x),
+      human,
+    );
+    const moved = await read();
+    assert.notEqual(human.x, moved.x, "selected text moved");
+    await page.keyboard.press("Enter");
+    await phoneText.press("End");
+    await phoneText.pressSequentially(" now");
+    await phoneText.press("Escape");
+    await page.waitForFunction(
+      (id) =>
+        window.ldraw
+          .readScene()
+          .scene.elements.some(
+            (e) => e.id === id && e.text === "Open studio now",
+          ),
+      human.id,
+    );
+    // A local agent changes geometry without refreshing the native nonce.
+    const x = await page.evaluate(async (id) => {
+      const { scene, revision } = window.ldraw.readScene();
+      const label = scene.elements.find((e) => e.id === id);
+      const x = label.x;
+      label.x += 80;
+      label.version++;
+      await window.ldraw.replaceScene(scene, { expectedRevision: revision });
+      return x;
+    }, human.id);
+    const checkX = (x) =>
+      page.waitForFunction(
+        ({ x, id }) =>
+          window.ldraw
+            .readScene()
+            .scene.elements.some(
+              (e) => e.id === id && e.x === x && e.text === "Open studio now",
+            ),
+        { id: human.id, x },
+      );
+    await checkX(x + 80);
+    await page.keyboard.press(
+      process.platform === "darwin" ? "Meta+z" : "Control+z",
+    );
+    await checkX(x);
     const moreDrawingActions = page.getByRole("button", {
       name: "More",
       exact: true,
@@ -81,7 +136,7 @@ for (const width of [320, 390, 1440])
     await page.waitForFunction(() =>
       window.ldraw
         .readScene()
-        .scene.elements.some((e) => e.text === "Open studio"),
+        .scene.elements.some((e) => e.text === "Open studio now"),
     );
     await page.getByRole("button", { name: "Export SVG", exact: true }).click();
     await page.getByRole("dialog", { name: "SVG export preview" }).waitFor();
@@ -109,17 +164,17 @@ for (const width of [320, 390, 1440])
     const source = JSON.parse(
       await readFile(await (await save).path(), "utf8"),
     );
-    assert(source.elements.some((el) => el.text === "Open studio"));
+    assert(source.elements.some((el) => el.text === "Open studio now"));
     const exportImage = page.waitForEvent("download");
     await dialog.getByText("Download SVG").click();
     const svg = await readFile(await (await exportImage).path(), "utf8");
-    assert(svg.includes("Open studio"));
+    assert(svg.includes("Open studio now"));
     await dialog.getByLabel("Close export preview").click();
     if (width === 1440) {
       const [x, y] = await page.evaluate(() => {
         const text = window.ldraw
           .readScene()
-          .scene.elements.find((el) => el.text === "Open studio");
+          .scene.elements.find((el) => el.text === "Open studio now");
         const view = window.ldraw.readViewport();
         const box = document
           .querySelector(".canvas .excalidraw")
@@ -167,6 +222,6 @@ for (const width of [320, 390, 1440])
     }
     console.log(
       width,
-      "drawing, keyboard text, editable reopen, SVG label, zoom, source and PNG size passed",
+      "drawing, move, text edit, agent undo, editable reopen, SVG label, zoom, source and PNG size passed",
     );
   });
