@@ -599,6 +599,18 @@ export function App() {
     };
   }, [presenting, api, ready]);
 
+  // The launcher binds to the mounted toolbar. Keep shortcuts typed in
+  // the dialog from reaching the workspace or changing the active tool.
+  useEffect(() => {
+    const dialog = document.getElementById("app-navigation")!;
+    const isolate = (event: KeyboardEvent) => event.stopPropagation();
+    dialog.addEventListener("keydown", isolate);
+    const script = document.createElement("script");
+    script.src = "/brand/launcher.js";
+    document.body.append(script);
+    return () => dialog.removeEventListener("keydown", isolate);
+  }, []);
+
   async function openFile(file: File) {
     setBusy(true);
     try {
@@ -1139,6 +1151,12 @@ export function App() {
     <main
       className={`workspace ${presenting ? "presenting" : ""}`}
       ref={workspace}
+      onKeyDown={(event) => {
+        // Ctrl/Cmd+K belongs to Excalidraw's selected-object link editor.
+        if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k" &&
+            event.target instanceof Element && event.target.closest(".canvas"))
+          event.stopPropagation();
+      }}
       onPointerDownCapture={dismissToolbarFromCanvas}
       onFocusCapture={dismissToolbarFromCanvas}
     >
@@ -1303,6 +1321,7 @@ export function App() {
             </button>
           </div>
           <div className="toolbar-group appearance-actions">
+            <button type="button" data-open-apps aria-haspopup="dialog">Apps</button>
             <label>
               Appearance
               <select

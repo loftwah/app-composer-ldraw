@@ -85,6 +85,7 @@
     </script>
     <script src="/theme-init.js"></script>
     <script src="/asset-path.js"></script>
+    <link rel="stylesheet" href="/brand/launcher.css" />
   </head>
   <body>
     <div id="root">
@@ -94,6 +95,24 @@
         <a href="/guide/">Read the drawing guide</a>
       </main>
     </div>
+    <dialog id="app-navigation" aria-labelledby="app-navigation-title" data-composer-home="https://composer.loftwah.com/">
+      <div class="dialog-heading">
+        <h2 id="app-navigation-title">Apps and shortcuts</h2>
+        <button type="button" data-close-apps autofocus>Close</button>
+      </div>
+      <label>Find an app or task
+        <input type="search" placeholder="Search by name or task" autocomplete="off" />
+      </label>
+      <div class="launcher-feedback">
+        <div class="launcher-filters" role="group" aria-label="Filter results">
+          <button type="button" data-scope="all">All</button>
+          <button type="button" data-scope="apps">Apps</button>
+        </div>
+        <p role="status" aria-live="polite"></p>
+        <button type="button" data-reset-search hidden>Clear search</button>
+      </div>
+      <ul></ul>
+    </dialog>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

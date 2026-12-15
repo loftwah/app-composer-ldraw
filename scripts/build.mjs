@@ -79,6 +79,10 @@ const core = new Set([
   "brand/ldraw-mark.svg",
   "brand/ldraw-icon.svg",
   "brand/space.woff2",
+  "brand/launcher.css",
+  "brand/launcher.js",
+  "brand/composer-icon-20261022b-96.png",
+  ...files.filter(file => file.startsWith("brand/apps/")),
   "architecture/manifest.json",
 ]);
 const visited = new Set();

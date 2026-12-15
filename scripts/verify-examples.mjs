@@ -44,6 +44,27 @@ await withBrowser(async ({ context, origin }) => {
   for (const width of [1440, 390, 320]) {
     const initial = await read();
     await p.setViewportSize({ width, height: width > 1000 ? 950 : 844 });
+    const more = p.locator(".toolbar-toggle");
+    if (await more.isVisible()) await more.click();
+    const apps = p.locator("[data-open-apps]");
+    await apps.click();
+    const menu = p.locator("#app-navigation");
+    await menu.waitFor();
+    assert(await menu.evaluate(d=>d.scrollWidth<=d.clientWidth && d.getBoundingClientRect().right<=innerWidth+1));
+    await menu.locator("img").evaluateAll(nodes=>Promise.all(nodes.map(image=>image.decode())));
+    await p.screenshot({path:"output/apps-"+width+".png", animations: "disabled"});
+    for (const [name, href] of [
+      ["Spin", "https://spin.loftwah.com/"],
+      ["Top Nine", "https://composer.loftwah.com/top-nine"],
+      ["Media Studio", "https://composer.loftwah.com/media-studio"],
+    ]) {
+      await menu.locator("input").fill(name);
+      assert(await menu.locator('a[href="'+href+'"]').isVisible());
+    }
+    await p.keyboard.press("Escape");
+    await p.waitForFunction(()=>document.activeElement?.hasAttribute("data-open-apps"));
+    if (await more.isVisible()) await p.keyboard.press("Escape");
+    assert.deepEqual(await read(),initial);
     await button("Examples").click();
     const dialog = p.locator("dialog.example-gallery");
     await dialog.locator("article img").nth(5).waitFor();
@@ -221,4 +242,27 @@ await withBrowser(async ({ context, origin }) => {
     await p.keyboard.press("Escape");
     await dialog.waitFor({ state: "hidden" });
   }
+  // Excalidraw owns the selected-object link shortcut. An open launcher
+  // must not intercept it on the canvas or alter an existing drawing.
+  await p.setViewportSize({ width: 1440, height: 950 });
+  const before = await read();
+  await p.mouse.click(320, 550);
+  await p.keyboard.press("r");
+  await p.mouse.move(360, 510);
+  await p.mouse.down();
+  await p.mouse.move(500, 600, { steps: 8 });
+  await p.mouse.up();
+  await p.waitForFunction(n=>window.ldraw.readScene().scene.elements.filter(e=>!e.isDeleted).length>n,before.length);
+  const drawn=await read();
+  await p.keyboard.press(process.platform === "darwin" ? "Meta+k" : "Control+k");
+  await p.locator(".excalidraw-hyperlinkContainer-input").waitFor();
+  assert(await p.locator("#app-navigation").isHidden());
+  await p.keyboard.press("Escape");
+  assert.deepEqual(await read(),drawn);
+  await p.locator("[data-open-apps]").click();
+  await p.locator("#app-navigation").waitFor();
+  await p.keyboard.press("Escape");
+  await p.locator("#app-navigation").waitFor({state:"hidden"});
+  assert.deepEqual(await read(),drawn);
+  console.log("Selected-object link shortcut and Apps Escape preserved the drawing.");
 });
