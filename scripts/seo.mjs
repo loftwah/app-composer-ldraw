@@ -1,3 +1,4 @@
+import { readReleaseConfig } from "./release-config.mjs";
 // One reviewed public identity for search results and share cards.
 // This app has a single public deployment; a preview or portable copy must set
 // its own origin rather than inherit this one.
@@ -146,7 +147,9 @@ export function sitemapText() {
   return (
     '<?xml version="1.0" encoding="UTF-8"?>\n' +
     '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
-    [pagePath, guidePath].map((path) => `  <url><loc>${escape(origin + path)}</loc></url>\n`).join("") +
+    [pagePath, guidePath]
+      .map((path) => `  <url><loc>${escape(origin + path)}</loc></url>\n`)
+      .join("") +
     "</urlset>\n"
   );
 }
@@ -171,12 +174,9 @@ function requireFile(root, relative) {
  */
 export function checkLocal(root = process.cwd()) {
   const head = inspectHead(file(root, "index.html").toString("utf8"));
-  const config = JSON.parse(file(root, "wrangler.json").toString("utf8"));
-  const route = config.routes?.find((entry) => entry.custom_domain);
-  if (!route || route.pattern !== new URL(origin).host)
-    throw new Error("Wrangler custom domain must match the reviewed origin");
-  if (config.workers_dev !== true)
-    throw new Error("The workers.dev address is an expected preview alias");
+  const { worker } = readReleaseConfig();
+  if (worker.domains[0] !== new URL(origin).host)
+    throw new Error("Cloudflare custom domain must match the reviewed origin");
 
   for (const [relative, expected] of [
     ["public/robots.txt", robotsText()],

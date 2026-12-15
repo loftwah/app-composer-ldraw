@@ -8,20 +8,20 @@ import {
 
 test("actual release configuration parses and passes the deployed guard parser", async () => {
   const config = await readReleaseConfig();
-  assert.equal(config.name, "composer-ldraw");
-  assert.equal(config.routes[0].pattern, "ldraw.loftwah.com");
+  assert.equal(config.worker.name, "composer-ldraw");
+  assert.equal(config.worker.domains[0], "ldraw.loftwah.com");
 });
 test("release rejects another account or hostname", async () => {
   const config = await readReleaseConfig();
   assert.throws(
-    () => validateReleaseConfig({ ...config, account_id: "other" }),
+    () => validateReleaseConfig({ ...config, accountId: "other" }),
     /Unexpected/,
   );
   assert.throws(
     () =>
       validateReleaseConfig({
         ...config,
-        routes: [{ pattern: "other.invalid", custom_domain: true }],
+        worker: { ...config.worker, domains: ["other.invalid"] },
       }),
     /Unexpected/,
   );
@@ -38,7 +38,11 @@ test("release rejects accidental production service or data bindings", async () 
     "triggers",
   ])
     assert.throws(
-      () => validateReleaseConfig({ ...config, [binding]: [{}] }),
+      () =>
+        validateReleaseConfig({
+          ...config,
+          worker: { ...config.worker, [binding]: [{}] },
+        }),
       /cannot deploy/,
     );
 });

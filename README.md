@@ -254,6 +254,15 @@ another app. The PNG preview still offers a file download.
 
 ## Independent release
 
+Vite builds the editor and offline library into `dist`. The `cloudflare` workspace
+keeps `cf` from running Vite a second time and overwriting the offline files.
+Wrangler packages only those assets. Run `pnpm build`, then `pnpm dev:cf` to
+preview them locally. Run `pnpm generate-types` to validate both configs.
+To preview the upload, run
+`pnpm --dir cloudflare exec cf deploy --mode production --prebuilt --no-provision --dry-run`.
+The release checks the packaged files against the qualified build before upload.
+
+
 This repo has its own source, lockfile, build, browser database, service worker,
 Worker name and assets-only configuration. Proposed hostname:
 `ldraw.loftwah.com`. No hostname, production or physical-device acceptance is

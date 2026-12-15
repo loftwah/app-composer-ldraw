@@ -6,7 +6,12 @@
 // the run builds, then qualifies the same tree.
 import { execFileSync } from "node:child_process";
 import { readFile } from "node:fs/promises";
-import { readReleaseConfig, verifyQualification } from "./release-config.mjs";
+import {
+  accountId,
+  verifyUpload,
+  readReleaseConfig,
+  verifyQualification,
+} from "./release-config.mjs";
 import { assertReleaseProvenance } from "./seo.mjs";
 import { verifySeo } from "./verify-seo.mjs";
 import { verifyLiveSource } from "./verify-source.mjs";
@@ -84,10 +89,28 @@ try {
   );
   if (guard() !== sha) throw new Error("Source changed during qualification.");
 
+  verifyUpload(sha);
   await stage("upload", () =>
-    run("pnpm", ["exec", "wrangler", "deploy", "--message", `LDraw ${sha}`], {
-      stdio: "inherit",
-    }),
+    run(
+      "pnpm",
+      [
+        "--dir",
+        "cloudflare",
+        "exec",
+        "cf",
+        "deploy",
+        "--prebuilt",
+        "--no-provision",
+        "--mode",
+        "production",
+        "--message",
+        `LDraw ${sha}`,
+      ],
+      {
+        stdio: "inherit",
+        env: { ...process.env, CLOUDFLARE_ACCOUNT_ID: accountId },
+      },
+    ),
   );
   target = ORIGIN;
 
