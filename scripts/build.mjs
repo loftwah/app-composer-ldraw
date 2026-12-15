@@ -100,7 +100,10 @@ for (const [key, chunk] of Object.entries(manifest)) {
     key,
   );
   if (bootstrap) bootstrapHelpers.push(chunk.file);
-  if (chunk.isEntry || bootstrap) collect(key);
+  // Without both native subset paths, a first offline SVG silently links
+  // to a remote font even when the editor has cached the font files.
+  const subset = /\/subset-(shared|worker)\.chunk\.js$/.test(key);
+  if (chunk.isEntry || bootstrap || subset) collect(key);
 }
 if (bootstrapHelpers.length !== 7)
   throw new Error(

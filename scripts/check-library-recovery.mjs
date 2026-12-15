@@ -44,6 +44,11 @@ await withBrowser(async ({ page, context }) => {
   }, asset.id);
   assert.equal(digest(Buffer.from(data, "base64")), asset.derivativeSha);
   await context.setOffline(true);
+  const svg = await page.evaluate(async () =>
+    (await window.ldraw.exportBlob("svg")).text(),
+  );
+  assert.match(svg, /data:font\/woff2;base64/);
+  assert.doesNotMatch(svg, /@font-face[^}]*url\(https?:/);
   const restored = await page.evaluate(
     async (file) =>
       Array.from(new Uint8Array(await (await fetch(file)).arrayBuffer())),
