@@ -30,7 +30,7 @@ URL, an account, a database or a cloud dependency.
 | Component | Version |
 | --- | --- |
 | Node.js | `>=22.23.5 <23 || >=24.22.3 <25 || >=26.13.1 <27` (default 26.13.1) |
-| pnpm | 12.19.0 (`packageManager`) |
+| pnpm | 12.21.0 (`packageManager`) |
 | `@modelcontextprotocol/server` | 2.4.0 |
 | `@modelcontextprotocol/client` | 2.4.0 (devDependency, tests only) |
 | `zod` | 4.6.7 (same pin as Composer) |
@@ -324,19 +324,33 @@ the same scene; the renderer-restored `drawing.excalidraw` legitimately changes
 Excalidraw's own normalisation fields (`versionNonce`, `updated`, `index`) on
 each run, so compare content and IDs rather than raw JSON there.
 
+## Recheck a published diagram
+
+Save the [Get Ready source](https://composer.loftwah.com/diagrams/ldraw/get-ready-lifecycle.excalidraw)
+as `ready.excalidraw` in an empty workspace. Compare its SHA-256 with the
+[reviewed MIT manifest](https://composer.loftwah.com/diagrams/ldraw/manifest.json).
+Use `ldraw_read_scene`, then `ldraw_render_scene` with that revision and
+`outputDir` set to `original`. Compare the PNG and SVG against the same manifest.
+
+For a local revision, update only `stage-ready-body` with `update_label` and
+the original revision. Read the new revision and render to `revised`. Inspect
+the label at normal size and zoom in on a phone. Open the editable result in
+LDraw and check undo after changing a label. The revision belongs to this
+workspace. Publishing it requires a separate review.
+
 ## Unsupported clients and limits
 
 - No remote transport: there is no HTTP/SSE endpoint, no public MCP URL, no
   OAuth and no multi-user access. Remote-only clients cannot connect.
 - Clients that cannot launch a local stdio command cannot use it.
-- Model-driven Codex/OpenCode sessions, Windows path semantics and physical
-  devices were not exercised in this run.
+- The OpenCode 2.3.0 stdio session above covers local authoring. Windows path
+  semantics and physical devices remain unverified.
 - Text is limited to the measured Latin set; emoji, CJK and arrow glyphs are
   refused instead of falling back to a host font.
-- The adapter preserves embedded images but does not create, fetch or edit
-  them. The browser Portfolio library can insert real local artwork; a
-  subsequent MCP read/modify/render cycle keeps those bytes (see
-  [portfolio-artwork.md](portfolio-artwork.md)).
+- Use `insert_artwork` with an ID from `ldraw_list_templates` to embed
+  reviewed local artwork. The adapter preserves existing image bytes and
+  refuses remote image references. Check the [provenance and licence notes](portfolio-artwork.md)
+  before sharing artwork outside the portfolio.
 - Rendering needs the built app and Playwright; a missing build or browser
   fails with an actionable message and writes nothing.
 
@@ -348,8 +362,7 @@ each run, so compare content and IDs rather than raw JSON there.
   the portfolio. The image records distinguish approved, qualified,
   documented, agent-selected, current and sample; several game/FM projects have
   no repository redistribution licence.
-- An actual model-driven MCP session in the owner's client, and any editor
-  round-trip on a physical device.
+- An editor round trip on a physical phone or tablet.
 - Owner visual/taste review of the 18 architecture scenes and three 16:9 stages;
   agent source review and renderer checks are not taste approval.
 - Deployment, hostname, DNS and live-site verification (owned by the existing

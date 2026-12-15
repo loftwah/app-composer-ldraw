@@ -114,6 +114,10 @@ export function ExampleGallery({ project, onClose, onAdd }: Props) {
         only the example. Add to canvas puts it beside your drawing in the{" "}
         {projects[project].label} palette.
       </p>
+      <p>
+        On a phone, tap Zoom in to read the labels. Use a keyboard and mouse
+        or trackpad to draw. Touch drawing and phone downloads are unverified.
+      </p>
       <div className="example-grid">
         {examples.map((example) => {
           const { label, notes } = presets[example.key];
