@@ -1497,6 +1497,8 @@ kbd {
 .example-gallery button,.example-actions a { min-height:44px; font-weight:600; font-size:.875rem; }
 @media (max-width:500px) {
   .example-gallery { padding-inline:12px; }
+  .example-actions { justify-content:space-around; }
+  .example-actions .primary { width:100%; }
   .drawing-help { gap:.7rem; }
   .workspace .save-status { gap:.5rem; }
 }

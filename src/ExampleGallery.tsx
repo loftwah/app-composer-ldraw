@@ -110,8 +110,9 @@ export function ExampleGallery({ project, onClose, onAdd }: Props) {
         <button onClick={() => dialog.current?.close()}>Close</button>
       </header>
       <p>
-        Save an example as a separate .excalidraw file or add it beside your
-        drawing. New shapes use the {projects[project].label} palette.
+        Save a PNG for a slide or an editable .excalidraw file. Both contain
+        only the example. Add to canvas puts it beside your drawing in the{" "}
+        {projects[project].label} palette.
       </p>
       <div className="example-grid">
         {examples.map((example) => {
@@ -153,6 +154,13 @@ export function ExampleGallery({ project, onClose, onAdd }: Props) {
                   aria-label={`Save editable ${label}`}
                 >
                   Save editable
+                </a>
+                <a
+                  href={example.preview}
+                  download={`ldraw-${example.key}.png`}
+                  aria-label={`Save PNG of ${label}`}
+                >
+                  Save PNG
                 </a>
                 <button
                   className="primary"

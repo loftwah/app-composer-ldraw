@@ -44,6 +44,35 @@ await withBrowser(async ({ context, origin }) => {
         .evaluate((d) => d.scrollWidth > d.clientWidth),
     );
     await button("Fit Portfolio map").click();
+    // Download the actual example image while offline. The gallery uses
+    // the existing full-size preview, never a screenshot of the canvas.
+    const card = dialog.getByRole("article", { name: "Portfolio map" });
+    const png = card.getByRole("link", { name: "Save PNG of Portfolio map" });
+    const image = card.locator("img");
+    assert.equal(
+      await png.getAttribute("href"),
+      await image.getAttribute("src"),
+    );
+    const [picture] = await Promise.all([
+      p.waitForEvent("download"),
+      png.click(),
+    ]);
+    assert.equal(picture.suggestedFilename(), "ldraw-portfolio.png");
+    const bytes = await readFile(await picture.path());
+    assert.equal(bytes.subarray(0, 8).toString("hex"), "89504e470d0a1a0a");
+    assert.deepEqual(
+      [bytes.readUInt32BE(16), bytes.readUInt32BE(20)],
+      await image.evaluate((i) => [i.naturalWidth, i.naturalHeight]),
+    );
+    assert(!bytes.includes(Buffer.from("application/vnd.excalidraw")));
+    assert.equal(await dialog.locator('a[download$=".png"]').count(), 6);
+    console.log(
+      width,
+      "offline PNG",
+      bytes.readUInt32BE(16),
+      bytes.readUInt32BE(20),
+    );
+    await p.waitForTimeout(180);
     let game;
     for (const { label } of Object.values(presetCatalog)) {
       const [d] = await Promise.all([
