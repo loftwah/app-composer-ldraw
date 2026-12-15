@@ -5,11 +5,14 @@ import { readFile } from "node:fs/promises";
 import { validateScene } from "../src/scene.mjs";
 import { presetCatalog } from "../src/diagrams.mjs";
 const live = process.argv.includes("--live");
-await withBrowser(async ({ page: p, context }) => {
-  if (live) {
-    await p.goto("https://ldraw.loftwah.com/");
-    await p.waitForFunction(() => window.ldraw);
-  }
+await withBrowser(async ({ context, origin }) => {
+  const p = await context.newPage();
+  await p.goto((live ? "https://ldraw.loftwah.com" : origin) + "/#examples");
+  await p.waitForFunction(() => window.ldraw);
+  await p.locator("dialog.example-gallery img").nth(5).waitFor();
+  await p.getByRole("button", { name: "Close", exact: true }).click();
+  await p.waitForFunction(() => location.hash === "");
+  console.log("Direct examples launch and return passed.");
   p.setDefaultTimeout(9000);
   p.on("dialog", (d) => d.accept());
   p.on("pageerror", (err) => console.error(err.message));
@@ -91,13 +94,11 @@ await withBrowser(async ({ page: p, context }) => {
       initial.length,
     );
     console.log(width, "add beside existing and undo");
-    await p
-      .locator("input[type=file]")
-      .setInputFiles({
-        name: "game.excalidraw",
-        mimeType: "application/json",
-        buffer: game,
-      });
+    await p.locator("input[type=file]").setInputFiles({
+      name: "game.excalidraw",
+      mimeType: "application/json",
+      buffer: game,
+    });
     await p.waitForFunction(
       (id) => window.ldraw.readScene().scene.elements.some((e) => e.id === id),
       JSON.parse(game).elements[0].id,

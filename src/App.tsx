@@ -147,7 +147,9 @@ export function App() {
   const [prefersDark, setPrefersDark] = useState(
     () => window.matchMedia("(prefers-color-scheme: dark)").matches,
   );
-  const [examplesOpen, setExamplesOpen] = useState(false);
+  const [examplesOpen, setExamplesOpen] = useState(
+    () => window.location.hash === "#examples",
+  );
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [eventTraysOffered, setEventTraysOffered] = useState(() => {
     const scenes = new URLSearchParams(window.location.search).getAll("scene");
@@ -1391,10 +1393,15 @@ export function App() {
           </div>
         ) : null}
       </section>
-      {examplesOpen ? (
+      {ready && examplesOpen ? (
         <ExampleGallery
           project={project}
-          onClose={() => setExamplesOpen(false)}
+          onClose={() => {
+            setExamplesOpen(false);
+            if (window.location.hash === "#examples") {
+              history.replaceState(history.state, "", location.pathname + location.search);
+            }
+          }}
           onAdd={({ key, elements }) => {
             if (!api || !ready || busy) return false;
             const state = api.getAppState();
