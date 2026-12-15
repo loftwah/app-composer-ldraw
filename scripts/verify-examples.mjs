@@ -48,6 +48,8 @@ await withBrowser(async ({ page: p, context }) => {
         p.getByRole("link", { name: "Save editable " + label }).click(),
       ]);
       const raw = await readFile(await d.path());
+      // Space successive user downloads below the browser’s burst limit.
+      await p.waitForTimeout(180);
       const scene = validateScene(raw.toString());
       assert(text(scene.elements).length > 2);
       assert.deepEqual(scene.files, {});
