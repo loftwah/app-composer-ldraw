@@ -52,7 +52,7 @@ for (const width of [320, 390, 1440])
     );
     await page.keyboard.press("Escape");
     await page.keyboard.press("t");
-    await page.mouse.click(width < 500 ? 147 : 280, width < 500 ? 605 : 708);
+    await page.mouse.click(width < 500 ? 147 : 790, width < 500 ? 605 : 708);
     const phoneText = page.locator('textarea[data-type="wysiwyg"]');
     await phoneText.pressSequentially("Open studio");
     await phoneText.press("Escape");
