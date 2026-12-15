@@ -762,7 +762,14 @@ export function LibraryDialog({
                     {tab === "artwork" ? (
                       <CopyImageButton
                         key={entryKey(selected)}
-                        image={() => imageFileAsPng(selected.file)}
+                        image={() =>
+                          imageFileAsPng(
+                            selected.file,
+                            selected.kind === "composition"
+                              ? selected.previewSha256
+                              : selected.derivativeSha,
+                          )
+                        }
                         fallback="You can still insert it into the drawing."
                       />
                     ) : null}

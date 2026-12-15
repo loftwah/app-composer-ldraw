@@ -1,3 +1,4 @@
+import { fetchCatalogueFile } from "./catalogue-fetch";
 import {
   useCallback,
   useEffect,
@@ -739,11 +740,11 @@ export function App() {
     setLibraryError("");
     setBusy(true);
     try {
-      const response = await fetch(item.file);
-      if (!response.ok)
-        throw new Error(
-          "The local artwork is unavailable. Your drawing is unchanged.",
-        );
+      const response = await fetchCatalogueFile(
+        item.file,
+        item.derivativeSha,
+        "The local artwork is unavailable. Your drawing is unchanged.",
+      );
       const blob = await response.blob();
       const dataURL = await readDataUrl(blob);
       const fileId = crypto.randomUUID();
@@ -870,11 +871,11 @@ export function App() {
     setLibraryError("");
     setBusy(true);
     try {
-      const response = await fetch(item.scene);
-      if (!response.ok)
-        throw new Error(
-          "The local composition is unavailable. Your drawing is unchanged.",
-        );
+      const response = await fetchCatalogueFile(
+        item.scene,
+        item.sceneSha256,
+        "The local composition is unavailable. Your drawing is unchanged.",
+      );
       const scene = validateScene(await response.text());
       const copy = sceneElementsForAdd(
         scene,
@@ -900,6 +901,7 @@ export function App() {
     sceneUrl: string,
     reportError: (message: string) => void,
     confirmation: string,
+    sceneSha256?: string,
   ) {
     if (!api || !ready || busy) return false;
     reportError("");
@@ -909,7 +911,13 @@ export function App() {
       if (current.length && !window.confirm(confirmation)) return false;
 
       const expectedRevision = capture().revision;
-      const response = await fetch(sceneUrl);
+      const response = sceneSha256 === undefined
+        ? await fetch(sceneUrl)
+        : await fetchCatalogueFile(
+            sceneUrl,
+            sceneSha256,
+            "The diagram is unavailable. Your drawing is unchanged.",
+          );
       if (!response.ok)
         throw new Error("The diagram is unavailable. Your drawing is unchanged.");
 
@@ -930,11 +938,12 @@ export function App() {
     }
   }
 
-  async function openDiagram(entry: { scene: string; title: string }) {
+  async function openDiagram(entry: { scene: string; title: string; sceneSha256: string }) {
     const opened = await openPublishedScene(
       entry.scene,
       setLibraryError,
       "Open this architecture diagram in place of the current drawing? Download an editable copy first if you want to keep both.",
+      entry.sceneSha256,
     );
     if (opened) {
       setNotice(`Opened ${entry.title} architecture`);
@@ -969,11 +978,11 @@ export function App() {
     setLibraryError("");
     setBusy(true);
     try {
-      const response = await fetch(entry.scene);
-      if (!response.ok)
-        throw new Error(
-          "The local diagram is unavailable. Your drawing is unchanged.",
-        );
+      const response = await fetchCatalogueFile(
+        entry.scene,
+        entry.sceneSha256,
+        "The local diagram is unavailable. Your drawing is unchanged.",
+      );
       const scene = validateScene(await response.text());
       const copy = sceneElementsForAdd(
         scene,

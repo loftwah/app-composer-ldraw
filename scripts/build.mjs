@@ -165,7 +165,7 @@ self.addEventListener('fetch', (event) => {
     let cache;
     let cached;
     try { cache = await caches.open(CACHE); cached = await cache.match(event.request, { ignoreSearch: true }); } catch { /* Online editing must survive optional cache failures. */ }
-    if (cached) return cached;
+    if (cached && !(event.request.integrity && event.request.cache === 'reload')) return cached;
     const response = await fetch(event.request);
     if (response.ok && cache) { try { await cache.put(url.pathname, response.clone()); } catch { /* Reduced offline availability must not break the network response. */ } }
     return response;

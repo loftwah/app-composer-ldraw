@@ -1,8 +1,8 @@
+import { fetchCatalogueFile } from "./catalogue-fetch";
 import { useState } from "react";
 
-export async function imageFileAsPng(file: string): Promise<Blob> {
-  const response = await fetch(file);
-  if (!response.ok) throw new Error("Image unavailable");
+export async function imageFileAsPng(file: string, sha256: string): Promise<Blob> {
+  const response = await fetchCatalogueFile(file, sha256, "Image unavailable");
   const image = await createImageBitmap(await response.blob());
   try {
     const canvas = document.createElement("canvas");
