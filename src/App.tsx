@@ -128,6 +128,8 @@ function readDataUrl(blob: Blob): Promise<string> {
   });
 }
 
+const newDrawingTip = "New drawing. Press R for a rectangle or open Examples to add a diagram.";
+
 export function App() {
   const [api, setApi] = useState<ExcalidrawImperativeAPI>();
   const [ready, setReady] = useState(false);
@@ -139,6 +141,8 @@ export function App() {
   const [background, setBackground] = useState(true);
   const [scale, setScale] = useState(2);
   const [preview, setPreview] = useState<Preview>();
+  const [magnified, setMagnified] = useState(false);
+  const [imageSize, setImageSize] = useState("");
   const [busy, setBusy] = useState(false);
   const [offline, setOffline] = useState(false);
   const [appearance, setAppearance] = useState<Appearance>(() =>
@@ -606,6 +610,8 @@ export function App() {
           (element) => (element.customData as any)?.ldrawPresentation === true,
         );
       previewOpener.current = opener;
+      setMagnified(false);
+      setImageSize("");
       setPreview({
         blob,
         kind,
@@ -1054,7 +1060,7 @@ export function App() {
       );
       api.history.clear();
       setError("");
-      setNotice("Started a new local drawing");
+      setNotice(newDrawingTip);
     } catch (failure) {
       setError(
         failure instanceof Error
@@ -1350,6 +1356,9 @@ export function App() {
       ) : null}
       {notice ? (
         <div className="notice" role="status">
+          {notice === newDrawingTip && (
+            <img src="/portfolio/thumbs/ldraw-line-studio.webp" alt="" width="64" height="36" />
+          )}
           {notice}
           <button onClick={() => setNotice("")} aria-label="Dismiss notice">
             ×
@@ -1447,10 +1456,24 @@ export function App() {
           ref={previewDialog}
           onClose={dismissPreview}
           className="preview"
+          onKeyDown={(event) => {
+            event.stopPropagation();
+            if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "s") {
+              event.preventDefault();
+              saveEditable();
+            }
+          }}
           aria-label={`${preview.kind.toUpperCase()} export preview`}
         >
           <div className="preview-heading">
             <strong>{preview.kind.toUpperCase()} preview</strong>
+            <button
+              type="button"
+              aria-controls="export-image"
+              onClick={() => setMagnified(!magnified)}
+            >
+              {magnified ? "Fit image" : "Zoom in"}
+            </button>
             <button
               onClick={() => previewDialog.current?.close()}
               aria-label="Close export preview"
@@ -1459,14 +1482,34 @@ export function App() {
             </button>
           </div>
           <p>
-            {preview.padding} px padding ·{" "}
+            {imageSize && preview.kind === "png" ? imageSize + " · " : ""}
+            {preview.blob.size.toLocaleString()} bytes · {preview.padding} px
+            padding ·{" "}
             {background ? "drawing background" : "transparent background"}
             {preview.kind === "png"
               ? ` · ${scale}× resolution`
               : " · vector with embedded fonts and images"}
           </p>
-          <div className="preview-image">
-            <img src={preview.url} alt="Your drawing export" />
+          <div
+            className="preview-image"
+            id="export-image"
+            data-magnified={magnified || undefined}
+            tabIndex={magnified ? 0 : -1}
+            role="region"
+            aria-label="Drawing preview"
+          >
+            <img
+              src={preview.url}
+              alt="Your drawing export"
+              onLoad={({ currentTarget }) =>
+                setImageSize(
+                  currentTarget.naturalWidth +
+                    " × " +
+                    currentTarget.naturalHeight +
+                    " px",
+                )
+              }
+            />
           </div>
           <div className="preview-actions">
             <button
@@ -1481,7 +1524,19 @@ export function App() {
                 fallback="Download the PNG instead."
               />
             ) : null}
+            <button type="button" onClick={saveEditable}>
+              Save editable drawing
+            </button>
           </div>
+          <p className="editable-tip">
+            <svg viewBox="0 0 42 32" aria-hidden="true" width="42" height="32">
+              <rect x="2" y="3" width="15" height="12" rx="3" />
+              <rect x="24" y="17" width="15" height="12" rx="3" />
+              <path d="M10 15v8h10m-4-4 4 4-4 4" />
+            </svg>
+            Both files include the whole drawing. Keep the .excalidraw file
+            to change labels and move shapes later.
+          </p>
         </dialog>
       ) : null}
     </main>

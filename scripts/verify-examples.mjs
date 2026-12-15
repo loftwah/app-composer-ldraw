@@ -24,7 +24,7 @@ await withBrowser(async ({ context, origin }) => {
   });
   await p.goto((live ? "https://ldraw.loftwah.com" : origin) + "/#examples");
   await p.waitForFunction(() => window.ldraw);
-  await p.locator("dialog.example-gallery img").nth(5).waitFor();
+  await p.locator("dialog.example-gallery article img").nth(5).waitFor();
   await p.getByRole("button", { name: "Close", exact: true }).click();
   await p.waitForFunction(() => location.hash === "");
   console.log("Direct examples launch and return passed.");
@@ -46,7 +46,7 @@ await withBrowser(async ({ context, origin }) => {
     await p.setViewportSize({ width, height: width > 1000 ? 950 : 844 });
     await button("Examples").click();
     const dialog = p.locator("dialog.example-gallery");
-    await dialog.locator("img").nth(5).waitFor();
+    await dialog.locator("article img").nth(5).waitFor();
     await dialog
       .locator("img")
       .evaluateAll((images) => Promise.all(images.map((i) => i.decode())));
@@ -55,8 +55,8 @@ await withBrowser(async ({ context, origin }) => {
     const palette = dialog.getByLabel("Example colours");
     await palette.selectOption("music");
     await palette.selectOption("game");
-    await dialog.locator("img").nth(5).waitFor();
-    assert.equal(await dialog.locator("img").count(), 6);
+    await dialog.locator("article img").nth(5).waitFor();
+    assert.equal(await dialog.locator("article img").count(), 6);
     assert.equal(await palette.inputValue(), "game");
     if (process.env.CAPTURE_EXAMPLES)
       await p.screenshot({ path: "output/examples-palette/" + width + ".png" });
@@ -86,7 +86,7 @@ await withBrowser(async ({ context, origin }) => {
     if (width === 390) {
       const recipient = await context.newPage();
       await recipient.goto(url.replace("/portfolio/", "/release/"));
-      await recipient.locator("dialog.example-gallery img").first().waitFor();
+      await recipient.locator("dialog.example-gallery article img").first().waitFor();
       assert.equal(
         await recipient
           .locator("dialog.example-gallery h3")

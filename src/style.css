@@ -1540,3 +1540,15 @@ kbd {
 .example-actions input { display:block; box-sizing:border-box; width:100%; min-height:44px; }
 .example-actions .primary { grid-column:1/-1; }
 .example-actions a { justify-content:center; }
+.preview-image[data-magnified] img { width: max(180%, 1120px); max-width:none; max-height:none; }
+.preview-heading button {min-height:44px; min-width:44px}
+.preview .editable-tip {display:flex;align-items:center;gap:10px;margin:10px 0 0;font-size:14px;line-height:1.4}
+.editable-tip svg {flex:none;stroke:currentColor;fill:none;stroke-width:2;stroke-linejoin:round}
+.examples-intro {display:flex;gap:12px;align-items:center}
+.examples-intro img {border-radius:6px;flex:none;object-fit:cover}
+@media(max-width:540px){
+ .examples-intro img {width:72px;height:54px}
+ .preview .preview-image {max-height:42dvh}
+ .preview .preview-image:not([data-magnified]) img {max-height:42dvh}
+ .preview-heading {gap:8px}
+}

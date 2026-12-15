@@ -169,7 +169,13 @@ export function ExampleGallery({ project: initial, onClose, onAdd }: Props) {
         <h2 id="examples-title">Editable examples</h2>
         <button onClick={() => dialog.current?.close()}>Close</button>
       </header>
-      <p>
+      <p className="examples-intro">
+        <img
+          src="/portfolio/thumbs/ldraw-line-studio.webp"
+          alt=""
+          width="112"
+          height="63"
+        />
         Copy a picture for a slide or send a link to this example in your chosen
         colours. Your drawing stays private.
       </p>
