@@ -339,3 +339,20 @@ test("scene summaries stay bounded and never include image bytes", () => {
   assert.ok(summary.byType.rectangle > 0);
   assert.ok(scene.elements.length <= MAX_ELEMENTS);
 });
+
+test("every starter flow connects adjacent shapes in both directions", () => {
+  for (const [template, count] of Object.entries({
+    journey: 3, architecture: 2, game: 3, release: 3,
+  })) {
+    const { scene } = buildSceneFromTemplate({ template });
+    const elements = new Map(scene.elements.map((e) => [e.id, e]));
+    for (let i = 1; i <= count; i++) {
+      const arrow = elements.get(`preset-flow-arrow-${i}`);
+      for (const [binding, index] of [[arrow.startBinding, i], [arrow.endBinding, i + 1]]) {
+        const target = elements.get(`preset-flow-${index}`);
+        assert.equal(binding?.elementId, target.id, template);
+        assert(target.boundElements.some((e) => e.id === arrow.id && e.type === "arrow"));
+      }
+    }
+  }
+});

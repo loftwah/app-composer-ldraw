@@ -421,10 +421,8 @@ function flow(id, x, y, labels, options = {}) {
         0,
         { stroke: options.accent ?? ORANGE },
       );
-      if (options.bind) {
-        connector.start = { id: `${id}-${index + 1}` };
-        connector.end = { id: `${id}-${index + 2}` };
-      }
+      connector.start = { id: `${id}-${index + 1}` };
+      connector.end = { id: `${id}-${index + 2}` };
       elements.push(connector);
     }
   });
@@ -792,7 +790,6 @@ function workflowBlock({ id, name, description, stages, accent, tint, note }, co
         height: 60,
         accent,
         tint,
-        bind: true,
       }),
       ...(note ? [text(`${key}-note`, 0, 116, note, { size: 15, color: MUTED })] : []),
     ],
