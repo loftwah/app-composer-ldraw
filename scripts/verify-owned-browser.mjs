@@ -9,29 +9,34 @@ import { withBrowser } from "./browser.mjs";
 const mode = process.argv[2];
 if (mode && process.send) {
   try {
+    const exercise = async ({ origin, temporaryRoot, context }) => {
+      const cdp = await context.browser().newBrowserCDPSession();
+      const { processInfo } = await cdp.send("SystemInfo.getProcessInfo");
+      const pid = processInfo.find((p) => p.type === "browser").id;
+      const command = execFileSync(
+        "ps",
+        ["-ww", "-p", String(pid), "-o", "command="],
+        { encoding: "utf8" },
+      );
+      assert(command.includes("--mute-audio"));
+      assert(command.includes(temporaryRoot));
+      process.send({ origin, temporaryRoot, pid });
+      if (mode === "return") return;
+      if (mode === "throw") throw new Error("injected");
+      await new Promise(() => {});
+    };
+    const setup = mode === "setup-timeout";
     await withBrowser(
-      async ({ origin, temporaryRoot, context }) => {
-        const cdp = await context.browser().newBrowserCDPSession();
-        const { processInfo } = await cdp.send("SystemInfo.getProcessInfo");
-        const pid = processInfo.find((p) => p.type === "browser").id;
-        const command = execFileSync(
-          "ps",
-          ["-ww", "-p", String(pid), "-o", "command="],
-          { encoding: "utf8" },
-        );
-        assert(command.includes("--mute-audio"));
-        assert(command.includes(temporaryRoot));
-        process.send({ origin, temporaryRoot, pid });
-        if (mode === "return") return;
-        if (mode === "throw") throw new Error("injected");
-        await new Promise(() => {});
+      setup ? () => assert.fail("Action ran after stalled setup") : exercise,
+      {
+        beforeNavigate: setup ? exercise : undefined,
+        actionTimeoutMs: mode.endsWith("timeout") ? 500 : 15000,
       },
-      { actionTimeoutMs: mode === "timeout" ? 500 : 15000 },
     );
   } catch (error) {
     if (mode === "throw" && error.message === "injected") process.exitCode = 7;
     else if (
-      mode === "timeout" &&
+      mode.endsWith("timeout") &&
       error.message === "Owned browser action timed out."
     )
       process.exitCode = 8;
@@ -47,6 +52,7 @@ if (mode && process.send) {
       return: 0,
       throw: 7,
       timeout: 8,
+      "setup-timeout": 8,
       SIGINT: 130,
       SIGTERM: 143,
       SIGHUP: 129,
