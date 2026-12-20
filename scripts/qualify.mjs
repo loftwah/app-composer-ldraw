@@ -462,8 +462,19 @@ await withBrowser(
     });
     await page.screenshot({ path: "output/phone-edit-import-export.png" });
     await page.getByRole("button", { name: "Close export preview" }).click();
-    await page.mouse.click(280, 470);
+    // Hit the exposed canvas even when the phone menu grows or wraps.
+    const menuBounds = await page.locator("#toolbar-commands").boundingBox();
+    const editorBounds = await page.locator(".canvas").boundingBox();
+    const exposedTop = menuBounds.y + menuBounds.height;
+    const exposedBottom = editorBounds.y + editorBounds.height;
+    assert.ok(exposedBottom - exposedTop > 44, "Keep a reachable canvas under More");
+    await page.mouse.click(
+      editorBounds.x + editorBounds.width / 2,
+      (exposedTop + exposedBottom) / 2,
+    );
+    assert.equal(await moreDrawingActions.getAttribute("aria-expanded"), "false");
     await moreDrawingActions.click();
+    assert.equal(await moreDrawingActions.getAttribute("aria-expanded"), "true");
     await page.getByLabel("Appearance").selectOption("light");
     await page.locator(".excalidraw:not(.theme--dark)").first().waitFor();
     await page.evaluate(() => {
