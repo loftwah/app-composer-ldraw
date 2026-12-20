@@ -14,6 +14,7 @@ for (const width of [1440, 390, 320])
     }
     const phone = width < 500;
     const button = (name) => page.getByRole("button", { name, exact: true });
+    await button("Drawing menu").waitFor({ state: "visible" });
     const options = async () => {
       if (
         phone &&

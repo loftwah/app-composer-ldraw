@@ -175,6 +175,7 @@ export function App() {
   const previewDialog = useRef<HTMLDialogElement>(null);
   const previewOpener = useRef<HTMLButtonElement>(null);
   const workspace = useRef<HTMLElement>(null);
+  const canvasHost = useRef<HTMLElement>(null);
   const initialized = useRef(false);
   const enabled = useRef(false);
   const pending = useRef("");
@@ -191,6 +192,27 @@ export function App() {
   backgroundRef.current = background;
   scaleRef.current = scale;
   themeRef.current = theme;
+
+  // Excalidraw 0.18.1 remounts its icon-only trigger on layout changes.
+  // Supply only the missing name and leave menu behaviour to the editor.
+  useEffect(() => {
+    const host = canvasHost.current;
+    if (!host) return;
+    const selector = "button.main-menu-trigger:not([aria-label], [aria-labelledby], [title])";
+    const label = (node: Element) => {
+      const menu = node.matches(selector) ? node : node.querySelector(selector);
+      if (menu && !menu.textContent?.trim())
+        menu.setAttribute("aria-label", "Drawing menu");
+    };
+    label(host);
+    const observer = new MutationObserver((records) => {
+      for (const record of records)
+        for (const node of record.addedNodes)
+          if (node instanceof Element) label(node);
+    });
+    observer.observe(host, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => rememberSolidControls(solidControls), [solidControls]);
 
@@ -1452,7 +1474,7 @@ export function App() {
           </button>
         </div>
       ) : null}
-      <section className="canvas" aria-label="Drawing canvas">
+      <section ref={canvasHost} className="canvas" aria-label="Drawing canvas">
         <Excalidraw
           theme={presenting ? "light" : theme}
           initialData={initialData}
