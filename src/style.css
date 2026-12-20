@@ -1400,7 +1400,7 @@ kbd {
     }
     @media (max-width:750px) {
       .workspace .toolbar { padding: 6px; gap: 4px; }
-      .workspace .toolbar-commands { max-height: min(24rem, 62dvh); background: var(--panel); padding: 12px; border-radius: 12px; box-shadow: var(--float); }
+      .workspace .toolbar-commands { max-height: min(30rem, 62dvh); background: var(--panel); padding: 12px; border-radius: 12px; box-shadow: var(--float); }
       .workspace .toolbar :is(button,select) { min-height: 44px; }
       .workspace .toolbar-commands label { font-size: 12px; }
     }
@@ -1553,4 +1553,38 @@ kbd {
  .preview .preview-image {max-height:42dvh}
  .preview .preview-image:not([data-magnified]) img {max-height:42dvh}
  .preview-heading {gap:8px}
+}
+
+.workspace .export-selection:has(:checked) {
+  color: var(--focus);
+  font-weight: 650;
+}
+.preview .selection-count {
+  display: block;
+  color: var(--text);
+  margin-bottom: 4px;
+}
+.export-options {
+  display: grid;
+  justify-items: start;
+  margin-inline-end: 6px;
+}
+.workspace .export-options .checkbox { min-height: 24px; }
+@media (max-width: 750px) {
+  .workspace .toolbar-commands .export-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .export-options {
+    grid-column: 1/-1;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .workspace .toolbar-commands .export-actions > label {
+    grid-column: 1/-1;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .export-actions > label select { flex: 1; }
 }
