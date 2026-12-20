@@ -191,7 +191,7 @@ export function LibraryDialog({
   useEffect(() => {
     if (open && !dialog.current?.open) dialog.current?.showModal();
     if (!open && dialog.current?.open) dialog.current.close();
-    if (open) setTimeout(() => search.current?.focus(), 30);
+    if (open) search.current?.focus({ preventScroll: true });
   }, [open]);
 
   useEffect(() => {
@@ -337,6 +337,26 @@ export function LibraryDialog({
               <button
                 key={item.key}
                 role="tab"
+                id={`library-tab-${item.key}`}
+                aria-controls="library-panel"
+                tabIndex={tab === item.key ? 0 : -1}
+                onKeyDown={(event) => {
+                  const current = tabs.indexOf(item);
+                  const last = tabs.length - 1;
+                  let next: number;
+                  switch (event.key) {
+                    case "Home": next = 0; break;
+                    case "End": next = last; break;
+                    case "ArrowLeft": next = current ? current - 1 : last; break;
+                    case "ArrowRight": next = current === last ? 0 : current + 1; break;
+                    default: return;
+                  }
+                  event.preventDefault();
+                  event.stopPropagation();
+                  const button = document.getElementById(`library-tab-${tabs[next].key}`);
+                  button?.focus();
+                  button?.click();
+                }}
                 aria-selected={tab === item.key}
                 className={tab === item.key ? "active" : ""}
                 onClick={() => {
@@ -361,7 +381,7 @@ export function LibraryDialog({
           </span>
         </div>
 
-        <div className="library-body">
+        <div className="library-body" role="tabpanel" id="library-panel" aria-labelledby={`library-tab-${tab}`}>
           {tab === "blocks" ? (
             <nav className="project-rail" aria-label="Block collections">
               <button

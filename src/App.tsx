@@ -579,6 +579,7 @@ export function App() {
         return;
       if (event.shiftKey && event.key.toLowerCase() === "l") {
         event.preventDefault();
+        setToolbarOpen(false);
         setLibraryOpen(true);
       }
       if (event.shiftKey && event.key.toLowerCase() === "p") {
@@ -1212,7 +1213,13 @@ export function App() {
           <button
             ref={portfolioButton}
             className="primary"
-            onClick={() => setLibraryOpen(true)}
+            onClick={(event) => {
+              // WebKit pointer activation may not give the launcher focus.
+              // Close More first so the library cannot return to hidden controls.
+              setToolbarOpen(false);
+              event.currentTarget.focus({ preventScroll: true });
+              setLibraryOpen(true);
+            }}
             disabled={!ready || busy}
             title="Portfolio artwork, architecture and blocks (Shift+L)"
             aria-haspopup="dialog"
@@ -1245,7 +1252,10 @@ export function App() {
           type="button"
           aria-expanded={toolbarOpen}
           aria-controls="toolbar-commands"
-          onClick={() => setToolbarOpen((open) => !open)}
+          onClick={(event) => {
+            event.currentTarget.focus({ preventScroll: true });
+            setToolbarOpen((open) => !open);
+          }}
         >
           More
         </button>
@@ -1390,7 +1400,8 @@ export function App() {
             type="button"
             aria-haspopup="dialog"
             disabled={!ready || busy || Boolean(fontError)}
-            onClick={() => {
+            onClick={(event) => {
+              event.currentTarget.focus({ preventScroll: true });
               setToolbarOpen(false);
               setExamplesOpen(true);
             }}

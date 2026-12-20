@@ -22,6 +22,28 @@ for (const width of [1440, 390, 320])
         await button("More").click();
     };
     await options();
+    const material = page.getByLabel("Control material", { exact: true });
+    const canvasBox = () => page.locator(".canvas").boundingBox();
+    const before = await canvasBox();
+    await material.selectOption("solid");
+    await page.waitForSelector('html[data-material="solid"]');
+    assert.deepEqual(await canvasBox(), before);
+    await material.selectOption("system");
+    await button("Portfolio").click();
+    const library = page.locator(".library-dialog[open]");
+    await library.waitFor();
+    assert(await library.evaluate((el) => el.scrollWidth <= el.clientWidth + 1));
+    const selectedTab = library.getByRole("tab", { selected: true });
+    await selectedTab.focus();
+    for (const [key, id] of [["ArrowRight", "architecture"], ["End", "blocks"], ["ArrowRight", "artwork"]]) {
+      await page.keyboard.press(key);
+      assert.equal(await selectedTab.getAttribute("id"), "library-tab-" + id);
+      assert(await selectedTab.evaluate((el) => document.activeElement === el));
+    }
+    await page.keyboard.press("Escape");
+    await library.waitFor({ state: "hidden" });
+    if (phone) assert.equal(await button("More").getAttribute("aria-expanded"), "false");
+    await options();
     const selection = page.getByLabel("Selection only", { exact: true });
     await selection.check();
     if (width === 390)
