@@ -183,6 +183,7 @@ export function App() {
   const saving = useRef(false);
   const matchesDraft = useRef<ReturnType<typeof draftInputs> | null>(null);
   const verification = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const verifyBy = useRef(0);
   const lastObserved = useRef("");
   const storageRevision = useRef(0);
   const session = useRef(crypto.randomUUID());
@@ -1508,8 +1509,19 @@ export function App() {
           onChange={(elements, appState, files) => {
             if (!initialized.current || !ready) return;
             if (matchesDraft.current?.(elements, appState, files)) {
+              // Check after 500 ms of quiet, or after two seconds even if
+              // the pointer never stops moving. Never postpone a due check.
+              const now = performance.now();
+              if (verification.current === undefined) verifyBy.current = now + 2000;
+              else if (now >= verifyBy.current) {
+                verifyDraft();
+                return;
+              }
               clearTimeout(verification.current);
-              verification.current = setTimeout(verifyDraft, 500);
+              verification.current = setTimeout(
+                verifyDraft,
+                Math.min(500, verifyBy.current - now),
+              );
               return;
             }
             observe(serializeAsJSON(elements, appState, files, "local"));
