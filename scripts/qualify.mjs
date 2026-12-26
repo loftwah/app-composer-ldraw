@@ -1,3 +1,4 @@
+import { draftInputs } from "../src/draft-inputs.ts";
 import assert from "node:assert/strict";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
@@ -64,6 +65,18 @@ await withBrowser(
     );
     await page.locator(".excalidraw.theme--dark").waitFor();
     const initial = await page.evaluate(() => window.ldraw.readScene());
+    // Exercise the built library's actual local format, including any
+    // additional settings introduced by a future Excalidraw upgrade.
+    const { elements, appState, files } = initial.scene;
+    const matches = draftInputs(elements, appState, files);
+    assert.ok(matches(elements, appState, files));
+    for (const key of Object.keys(appState)) {
+      assert.equal(
+        matches(elements, { ...appState, [key]: undefined }, files),
+        false,
+        `The draft guard must track exported setting ${key}`,
+      );
+    }
     await page.evaluate(() =>
       document.fonts.load("32px Excalifont", "Creator journey ·"),
     );
@@ -660,6 +673,52 @@ await withBrowser(
     );
     checks.push(
       "fresh dark default; portfolio block and real image-backed artwork both insert, with embedded file bytes",
+    );
+    const waitForSave = () =>
+      page.waitForFunction(
+        () =>
+          document.querySelector("[role=status]")?.textContent ===
+          "Saved on this browser",
+      );
+    await waitForSave();
+    const prior = await page.evaluate(() => window.ldraw.readScene());
+    // Do not call readScene between the shortcut and reload. Its explicit
+    // capture would mask an onChange that missed this settings-only edit.
+    await page.locator(".excalidraw__canvas.interactive").click();
+    await page.keyboard.press("ControlOrMeta+Quote");
+    await waitForSave();
+    await page.reload({ waitUntil: "networkidle" });
+    await page.waitForFunction(() => window.ldraw);
+    const restored = await page.evaluate(() => window.ldraw.readScene());
+    assert.equal(
+      restored.scene.appState.gridModeEnabled,
+      !prior.scene.appState.gridModeEnabled,
+    );
+    // A local caller can supply a changed element with both version fields
+    // untouched. The supported replacement API must persist its new content.
+    const target = restored.scene.elements.find(
+      (item) => item.type === "rectangle",
+    );
+    assert.ok(target);
+    target.strokeColor =
+      target.strokeColor === "#123456" ? "#654321" : "#123456";
+    const updated = await page.evaluate(
+      ({ scene, revision }) =>
+        window.ldraw.replaceScene(scene, { expectedRevision: revision }),
+      restored,
+    );
+    assert.notEqual(updated.revision, restored.revision);
+    await waitForSave();
+    await page.reload({ waitUntil: "networkidle" });
+    await page.waitForFunction(() => window.ldraw);
+    const savedEdit = await page.evaluate(() => window.ldraw.readScene());
+    assert.equal(
+      savedEdit.scene.elements.find((item) => item.id === target.id)
+        ?.strokeColor,
+      target.strokeColor,
+    );
+    checks.push(
+      "native exported settings invalidate the draft guard, grid toggle and same-version replacement persist across reload",
     );
     assert.deepEqual(browserErrors, []);
     assert.deepEqual(externalRequests, []);
