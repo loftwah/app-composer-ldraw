@@ -182,6 +182,7 @@ export function App() {
   const pending = useRef("");
   const saving = useRef(false);
   const matchesDraft = useRef<ReturnType<typeof draftInputs> | null>(null);
+  const verification = useRef<ReturnType<typeof setTimeout>>(undefined);
   const lastObserved = useRef("");
   const storageRevision = useRef(0);
   const session = useRef(crypto.randomUUID());
@@ -282,6 +283,8 @@ export function App() {
 
   const observe = useCallback(
     (raw: string) => {
+      clearTimeout(verification.current);
+      verification.current = undefined;
       if (lastObserved.current === raw) return;
       matchesDraft.current = null;
       lastObserved.current = raw;
@@ -379,12 +382,28 @@ export function App() {
     };
   }, [api, observe]);
 
+  // Reconcile a burst of skipped callbacks against the actual local format.
+  // Read fresh editor state so a timer can never restore an older scene.
+  const verifyDraft = useCallback(() => {
+    if (verification.current === undefined || !api) return;
+    observe(
+      serializeAsJSON(
+        api.getSceneElementsIncludingDeleted(),
+        api.getAppState(),
+        api.getFiles(),
+        "local",
+      ),
+    );
+  }, [api, observe]);
+
   useEffect(() => {
     const flush = () => {
+      verifyDraft();
       clearTimeout(timer.current);
       persist();
     };
     const preventLoss = (event: BeforeUnloadEvent) => {
+      verifyDraft();
       if (
         pending.current ||
         saving.current ||
@@ -399,11 +418,13 @@ export function App() {
     window.addEventListener("beforeunload", preventLoss);
     return () => {
       clearTimeout(timer.current);
+      clearTimeout(verification.current);
+      verification.current = undefined;
       document.removeEventListener("visibilitychange", flush);
       window.removeEventListener("pagehide", flush);
       window.removeEventListener("beforeunload", preventLoss);
     };
-  }, [persist]);
+  }, [persist, verifyDraft]);
 
   useEffect(() => {
     if (!("serviceWorker" in navigator) || import.meta.env.DEV) return;
@@ -1486,7 +1507,11 @@ export function App() {
           excalidrawAPI={setApi}
           onChange={(elements, appState, files) => {
             if (!initialized.current || !ready) return;
-            if (matchesDraft.current?.(elements, appState, files)) return;
+            if (matchesDraft.current?.(elements, appState, files)) {
+              clearTimeout(verification.current);
+              verification.current = setTimeout(verifyDraft, 500);
+              return;
+            }
             observe(serializeAsJSON(elements, appState, files, "local"));
             matchesDraft.current = draftInputs(elements, appState, files);
           }}
