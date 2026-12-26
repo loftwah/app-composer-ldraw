@@ -1,3 +1,4 @@
+import { draftInputs } from "./draft-inputs";
 import { fetchCatalogueFile } from "./catalogue-fetch";
 import {
   useCallback,
@@ -41,6 +42,7 @@ import {
   placeNearViewport,
   sceneElementsForAdd,
 } from "./insertion.mjs";
+import { selectionScene } from "./selection";
 import { CopyImageButton } from "./CopyImageButton";
 import { artworkCustomData } from "./library.mjs";
 import { ExampleGallery, exampleLink } from "./ExampleGallery";
@@ -59,7 +61,7 @@ import {
 
 type NativeScene = ReturnType<typeof validateScene>;
 type ExportKind = "png" | "svg";
-type Preview = { url: string; blob: Blob; kind: ExportKind; padding: number };
+type Preview = { url: string; blob: Blob; kind: ExportKind; padding: number; selection?: { editable: Blob; count: number } };
 export type LocalAPI = {
   readScene: () => { revision: string; scene: NativeScene };
   readViewport: () => {
@@ -141,6 +143,7 @@ export function App() {
   const [project, setProject] = useState<Project>("composer");
   const [preset, setPreset] = useState<Preset>("journey");
   const [background, setBackground] = useState(true);
+  const [onlySelected, setOnlySelected] = useState(false);
   const [scale, setScale] = useState(2);
   const [preview, setPreview] = useState<Preview>();
   const [magnified, setMagnified] = useState(false);
@@ -173,10 +176,14 @@ export function App() {
   const previewDialog = useRef<HTMLDialogElement>(null);
   const previewOpener = useRef<HTMLButtonElement>(null);
   const workspace = useRef<HTMLElement>(null);
+  const canvasHost = useRef<HTMLElement>(null);
   const initialized = useRef(false);
   const enabled = useRef(false);
   const pending = useRef("");
   const saving = useRef(false);
+  const matchesDraft = useRef<ReturnType<typeof draftInputs> | null>(null);
+  const verification = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const verifyBy = useRef(0);
   const lastObserved = useRef("");
   const storageRevision = useRef(0);
   const session = useRef(crypto.randomUUID());
@@ -189,6 +196,27 @@ export function App() {
   backgroundRef.current = background;
   scaleRef.current = scale;
   themeRef.current = theme;
+
+  // Excalidraw 0.18.1 remounts its icon-only trigger on layout changes.
+  // Supply only the missing name and leave menu behaviour to the editor.
+  useEffect(() => {
+    const host = canvasHost.current;
+    if (!host) return;
+    const selector = "button.main-menu-trigger:not([aria-label], [aria-labelledby], [title])";
+    const label = (node: Element) => {
+      const menu = node.matches(selector) ? node : node.querySelector(selector);
+      if (menu && !menu.textContent?.trim())
+        menu.setAttribute("aria-label", "Drawing menu");
+    };
+    label(host);
+    const observer = new MutationObserver((records) => {
+      for (const record of records)
+        for (const node of record.addedNodes)
+          if (node instanceof Element) label(node);
+    });
+    observer.observe(host, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => rememberSolidControls(solidControls), [solidControls]);
 
@@ -239,7 +267,7 @@ export function App() {
           raw,
           storageRevision.current,
         );
-        setStatus("Saved on this browser");
+        if (!pending.current) setStatus("Saved on this browser");
       } catch (failure) {
         enabled.current = false;
         setError(
@@ -256,7 +284,10 @@ export function App() {
 
   const observe = useCallback(
     (raw: string) => {
+      clearTimeout(verification.current);
+      verification.current = undefined;
       if (lastObserved.current === raw) return;
+      matchesDraft.current = null;
       lastObserved.current = raw;
       revision.current += 1;
       if (!enabled.current) return;
@@ -352,12 +383,28 @@ export function App() {
     };
   }, [api, observe]);
 
+  // Reconcile a burst of skipped callbacks against the actual local format.
+  // Read fresh editor state so a timer can never restore an older scene.
+  const verifyDraft = useCallback(() => {
+    if (verification.current === undefined || !api) return;
+    observe(
+      serializeAsJSON(
+        api.getSceneElementsIncludingDeleted(),
+        api.getAppState(),
+        api.getFiles(),
+        "local",
+      ),
+    );
+  }, [api, observe]);
+
   useEffect(() => {
     const flush = () => {
+      verifyDraft();
       clearTimeout(timer.current);
       persist();
     };
     const preventLoss = (event: BeforeUnloadEvent) => {
+      verifyDraft();
       if (
         pending.current ||
         saving.current ||
@@ -372,11 +419,13 @@ export function App() {
     window.addEventListener("beforeunload", preventLoss);
     return () => {
       clearTimeout(timer.current);
+      clearTimeout(verification.current);
+      verification.current = undefined;
       document.removeEventListener("visibilitychange", flush);
       window.removeEventListener("pagehide", flush);
       window.removeEventListener("beforeunload", preventLoss);
     };
-  }, [persist]);
+  }, [persist, verifyDraft]);
 
   useEffect(() => {
     if (!("serviceWorker" in navigator) || import.meta.env.DEV) return;
@@ -471,11 +520,9 @@ export function App() {
   );
 
   const exportBlob = useCallback(
-    async (kind: ExportKind) => {
+    async (kind: ExportKind, selection?: ReturnType<typeof selectionScene>) => {
       if (!api || !ready) throw new Error("The editor is still opening.");
-      const elements = api
-        .getSceneElements()
-        .filter((element) => !element.isDeleted);
+      const elements = selection?.elements ?? api.getSceneElements().filter((element) => !element.isDeleted);
       if (!elements.length)
         throw new Error("Add something to the drawing before exporting.");
       const presentation = elements.some(
@@ -484,7 +531,7 @@ export function App() {
       const padding = presentation ? 0 : 24;
       const options = {
         elements,
-        files: api.getFiles(),
+        files: selection?.files ?? api.getFiles(),
         appState: {
           ...api.getAppState(),
           exportBackground: backgroundRef.current,
@@ -535,7 +582,7 @@ export function App() {
       },
       replaceScene: (scene, options) =>
         replace(scene, options.expectedRevision),
-      exportBlob,
+      exportBlob: (kind) => exportBlob(kind),
     };
     window.ldraw = local;
     return () => {
@@ -579,6 +626,7 @@ export function App() {
         return;
       if (event.shiftKey && event.key.toLowerCase() === "l") {
         event.preventDefault();
+        setToolbarOpen(false);
         setLibraryOpen(true);
       }
       if (event.shiftKey && event.key.toLowerCase() === "p") {
@@ -642,12 +690,22 @@ export function App() {
   async function previewExport(kind: ExportKind, opener: HTMLButtonElement) {
     setBusy(true);
     try {
-      const blob = await exportBlob(kind);
-      const presentation = api
-        ?.getSceneElements()
-        .some(
-          (element) => (element.customData as any)?.ldrawPresentation === true,
-        );
+      if (!api) throw new Error("The editor is still opening.");
+      const appState = api.getAppState();
+      const selected = onlySelected
+        ? selectionScene(api.getSceneElements(), api.getFiles(), appState.selectedElementIds)
+        : undefined;
+      // Freeze the editable copy with the same objects used for this preview.
+      const selection = selected && {
+        count: selected.elements.length,
+        editable: new Blob([
+          serializeAsJSON(selected.elements, appState, selected.files, "local"),
+        ], { type: "application/json" }),
+      };
+      const presentation = (selected?.elements ?? api.getSceneElements()).some(
+        (element) => (element.customData as any)?.ldrawPresentation === true,
+      );
+      const blob = await exportBlob(kind, selected);
       previewOpener.current = opener;
       setMagnified(false);
       setImageSize("");
@@ -655,10 +713,16 @@ export function App() {
         blob,
         kind,
         padding: presentation ? 0 : 24,
+        selection,
         url: URL.createObjectURL(blob),
       });
       setError("");
     } catch (failure) {
+      // On phones the expanded toolbar covers the error and its recovery action.
+      if (toolbarOpen) {
+        setToolbarOpen(false);
+        toolbarToggle.current?.focus({ preventScroll: true });
+      }
       setError(
         failure instanceof Error
           ? failure.message
@@ -667,6 +731,10 @@ export function App() {
     } finally {
       setBusy(false);
     }
+  }
+  function savePreviewSource() {
+    if (preview?.selection) download(preview.selection.editable, "selection.excalidraw");
+    else saveEditable();
   }
   function dismissPreview() {
     setPreview(undefined);
@@ -1192,7 +1260,13 @@ export function App() {
           <button
             ref={portfolioButton}
             className="primary"
-            onClick={() => setLibraryOpen(true)}
+            onClick={(event) => {
+              // WebKit pointer activation may not give the launcher focus.
+              // Close More first so the library cannot return to hidden controls.
+              setToolbarOpen(false);
+              event.currentTarget.focus({ preventScroll: true });
+              setLibraryOpen(true);
+            }}
             disabled={!ready || busy}
             title="Portfolio artwork, architecture and blocks (Shift+L)"
             aria-haspopup="dialog"
@@ -1225,7 +1299,10 @@ export function App() {
           type="button"
           aria-expanded={toolbarOpen}
           aria-controls="toolbar-commands"
-          onClick={() => setToolbarOpen((open) => !open)}
+          onClick={(event) => {
+            event.currentTarget.focus({ preventScroll: true });
+            setToolbarOpen((open) => !open);
+          }}
         >
           More
         </button>
@@ -1240,7 +1317,7 @@ export function App() {
               title="Download an editable .excalidraw file (Cmd/Ctrl+S)"
               aria-keyshortcuts="Meta+S Control+S"
             >
-              Save editable
+              {onlySelected ? "Save whole drawing" : "Save editable"}
             </button>
             <button
               onClick={present}
@@ -1287,14 +1364,24 @@ export function App() {
             </button>
           </div>
           <div className="toolbar-group export-actions">
-            <label className="checkbox">
-              <input
-                type="checkbox"
-                checked={background}
-                onChange={(event) => setBackground(event.target.checked)}
-              />
-              Background
-            </label>
+            <div className="export-options">
+              <label className="checkbox export-selection">
+                <input
+                  type="checkbox"
+                  checked={onlySelected}
+                  onChange={(event) => setOnlySelected(event.target.checked)}
+                />
+                Selection only
+              </label>
+              <label className="checkbox">
+                <input
+                  type="checkbox"
+                  checked={background}
+                  onChange={(event) => setBackground(event.target.checked)}
+                />
+                Background
+              </label>
+            </div>
             <label>
               PNG
               <select
@@ -1360,7 +1447,8 @@ export function App() {
             type="button"
             aria-haspopup="dialog"
             disabled={!ready || busy || Boolean(fontError)}
-            onClick={() => {
+            onClick={(event) => {
+              event.currentTarget.focus({ preventScroll: true });
               setToolbarOpen(false);
               setExamplesOpen(true);
             }}
@@ -1411,7 +1499,7 @@ export function App() {
           </button>
         </div>
       ) : null}
-      <section className="canvas" aria-label="Drawing canvas">
+      <section ref={canvasHost} className="canvas" aria-label="Drawing canvas">
         <Excalidraw
           theme={presenting ? "light" : theme}
           initialData={initialData}
@@ -1419,8 +1507,25 @@ export function App() {
           zenModeEnabled={presenting}
           excalidrawAPI={setApi}
           onChange={(elements, appState, files) => {
-            if (initialized.current && ready)
-              observe(serializeAsJSON(elements, appState, files, "local"));
+            if (!initialized.current || !ready) return;
+            if (matchesDraft.current?.(elements, appState, files)) {
+              // Check after 500 ms of quiet, or after two seconds even if
+              // the pointer never stops moving. Never postpone a due check.
+              const now = performance.now();
+              if (verification.current === undefined) verifyBy.current = now + 2000;
+              else if (now >= verifyBy.current) {
+                verifyDraft();
+                return;
+              }
+              clearTimeout(verification.current);
+              verification.current = setTimeout(
+                verifyDraft,
+                Math.min(500, verifyBy.current - now),
+              );
+              return;
+            }
+            observe(serializeAsJSON(elements, appState, files, "local"));
+            matchesDraft.current = draftInputs(elements, appState, files);
           }}
           onLibraryChange={rememberPersonalLibrary}
           UIOptions={{
@@ -1506,7 +1611,7 @@ export function App() {
             event.stopPropagation();
             if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "s") {
               event.preventDefault();
-              saveEditable();
+              savePreviewSource();
             }
           }}
           aria-label={`${preview.kind.toUpperCase()} export preview`}
@@ -1528,6 +1633,9 @@ export function App() {
             </button>
           </div>
           <p>
+            {preview.selection && <strong className="selection-count">
+              Selection · {preview.selection.count} {preview.selection.count === 1 ? "element" : "elements"}
+            </strong>}
             {imageSize && preview.kind === "png" ? imageSize + " · " : ""}
             {preview.blob.size.toLocaleString()} bytes · {preview.padding} px
             padding ·{" "}
@@ -1560,7 +1668,7 @@ export function App() {
           <div className="preview-actions">
             <button
               className="primary"
-              onClick={() => download(preview.blob, `drawing.${preview.kind}`)}
+              onClick={() => download(preview.blob, `${preview.selection ? "selection" : "drawing"}.${preview.kind}`)}
             >
               Download {preview.kind.toUpperCase()}
             </button>
@@ -1570,8 +1678,8 @@ export function App() {
                 fallback="Download the PNG instead."
               />
             ) : null}
-            <button type="button" onClick={saveEditable}>
-              Save editable drawing
+            <button type="button" onClick={savePreviewSource}>
+              {preview.selection ? "Save editable selection" : "Save editable drawing"}
             </button>
           </div>
           <p className="editable-tip">
@@ -1580,8 +1688,9 @@ export function App() {
               <rect x="24" y="17" width="15" height="12" rx="3" />
               <path d="M10 15v8h10m-4-4 4 4-4 4" />
             </svg>
-            Both files include the whole drawing. Keep the .excalidraw file
-            to change labels and move shapes later.
+            {preview.selection
+              ? "Both files include the selection and its attached labels. Connections to shapes outside the selection are detached."
+              : "Both files include the whole drawing. Keep the .excalidraw file to change labels and move shapes later."}
           </p>
         </dialog>
       ) : null}

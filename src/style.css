@@ -1125,14 +1125,6 @@ kbd {
   .toolbar-commands .toolbar-group label { min-inline-size: min(7rem, 100%); }
   .toolbar-commands .checkbox { min-block-size: 44px; }
   .export-actions { margin-inline-start: 0; }
-  @supports (backdrop-filter: blur(1px)) {
-    @media (prefers-reduced-transparency: no-preference) and (prefers-contrast: no-preference) and (forced-colors: none) {
-      :root:not([data-material="solid"]) .toolbar-commands {
-        background: color-mix(in srgb, var(--surface) 92%, transparent);
-        backdrop-filter: blur(10px);
-      }
-    }
-  }
   @media (forced-colors: active) {
     .toolbar-commands { background: Canvas; border-color: ButtonText; box-shadow: none; }
   }
@@ -1315,7 +1307,7 @@ kbd {
 /* The refraction lives in the interface, outside the artwork and export surfaces. */
 
 @media screen {
-  :root:not([data-material="solid"]) .toolbar { padding: 6px 8px; align-items: center; gap: 5px; }
+  :root .toolbar { padding: 6px 8px; align-items: center; gap: 5px; }
   .workspace .save-status { padding-block: 3px; }
   .workspace .toolbar-group { border: 0; padding: 0; gap: 4px; }
   .workspace .toolbar-group :is(button, select) { padding-inline: 7px; }
@@ -1330,14 +1322,14 @@ kbd {
     .workspace .toolbar .toolbar-group button { font-size: 12px; }
   }
   @media (max-width:750px) {
-    :root:not([data-material="solid"]) .toolbar { gap: 4px; padding: 5px; }
+    :root .toolbar { gap: 4px; padding: 5px; }
     .workspace .toolbar .toolbar-identity { margin-right: auto; }
     .workspace .toolbar :is(button,select) { padding-inline: 7px; }
     .workspace .toolbar-commands { border-radius: 18px; }
     .workspace .toolbar-commands .document-actions { display: grid; grid-template-columns: auto 1fr auto; }
   }
   @media (max-width:360px) {
-    .workspace .toolbar .identity strong img { display: none; }
+    .workspace .toolbar .identity strong img { width: 18px; height: 18px; }
     .workspace .toolbar .identity strong { font-size: 15px; }
     .workspace .toolbar .toolbar-identity { gap: 4px; }
     .workspace .toolbar :is(button,select) { padding-inline: 5px; }
@@ -1345,7 +1337,7 @@ kbd {
 }
 
 @media screen and (forced-colors: none) and (prefers-contrast: no-preference) {
-  :root:not([data-material="solid"]) {
+  :root {
     --sky-base: #16181d;
     --wash: #242a35;
     --highlight: #ffad78;
@@ -1400,7 +1392,7 @@ kbd {
     }
     @media (max-width:750px) {
       .workspace .toolbar { padding: 6px; gap: 4px; }
-      .workspace .toolbar-commands { max-height: min(24rem, 62dvh); background: var(--panel); padding: 12px; border-radius: 12px; box-shadow: var(--float); }
+      .workspace .toolbar-commands { max-height: min(30rem, 62dvh); background: var(--panel); padding: 12px; border-radius: 12px; box-shadow: var(--float); }
       .workspace .toolbar :is(button,select) { min-height: 44px; }
       .workspace .toolbar-commands label { font-size: 12px; }
     }
@@ -1553,4 +1545,139 @@ kbd {
  .preview .preview-image {max-height:42dvh}
  .preview .preview-image:not([data-magnified]) img {max-height:42dvh}
  .preview-heading {gap:8px}
+}
+
+.workspace .export-selection:has(:checked) {
+  color: var(--focus);
+  font-weight: 650;
+}
+.preview .selection-count {
+  display: block;
+  color: var(--text);
+  margin-bottom: 4px;
+}
+.export-options {
+  display: grid;
+  justify-items: start;
+  margin-inline-end: 6px;
+}
+.workspace .export-options .checkbox { min-height: 24px; }
+@media (max-width: 750px) {
+  .workspace .toolbar-commands .export-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .export-options {
+    grid-column: 1/-1;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .workspace .toolbar-commands .export-actions > label {
+    grid-column: 1/-1;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .export-actions > label select { flex: 1; }
+}
+
+/* One material layer for commands. Never filter the canvas, drawings or
+   export image. System and Solid reserve exactly the same editing area. */
+:root .workspace {
+  --command-surface: var(--panel, var(--surface));
+  --rim: inset 0 1px #ffffff26;
+}
+:root .workspace .toolbar-commands { overscroll-behavior: contain; }
+:root .workspace .present-hud {
+  --command-surface: #101014;
+  background: var(--command-surface);
+  opacity: 1;
+  color: #f7f7fc;
+  border-radius: 12px;
+}
+.present-hud button { min-height: 44px; }
+:root .workspace .library-tabs button[aria-selected="true"] {
+  box-shadow: inset 0 -3px var(--focus);
+}
+.library-search input::placeholder { color: var(--muted); opacity: 1; }
+.library-tabs button:focus-visible { outline-offset: -3px; }
+:root .workspace .preview-heading,
+:root .workspace .example-gallery header {
+  position: sticky;
+  z-index: 1;
+  top: 4px;
+  padding: 6px;
+  border-radius: 12px;
+  background: var(--command-surface);
+  box-shadow: var(--rim);
+  flex-wrap: wrap;
+}
+:root .workspace :is(.preview,.example-gallery) { scroll-padding-top: 5rem; }
+@media (max-width: 750px) {
+  :root .workspace .toolbar .toolbar-toggle[aria-expanded="true"] {
+    color: var(--text);
+    box-shadow: inset 0 -3px var(--focus);
+  }
+  :root .workspace .toolbar-commands {
+    max-height: min(31rem, 64dvh, calc(100dvh - 100% - 12px));
+    background: var(--command-surface);
+    box-shadow: var(--rim), var(--control-shadow);
+  }
+  :root .workspace .toolbar-commands label { font-size: .8125rem; }
+  :root .workspace .toolbar-commands select {
+    min-block-size: 44px;
+    height: 44px;
+    font-size: .875rem;
+    border-color: var(--control-edge);
+  }
+  .workspace .library-close,
+  .workspace .example-gallery header button { min-height: 44px; min-width: 44px; }
+  .workspace .library-head p { font-size: .8125rem; }
+}
+@media screen and (forced-colors: none) and (prefers-contrast: no-preference) {
+  @supports (backdrop-filter: blur(1px)) {
+    @media (prefers-reduced-transparency: no-preference) {
+      :root[data-material="system"] .workspace :is(.present-hud, .preview-heading, .example-gallery header) {
+        background: color-mix(in srgb, var(--command-surface) 90%, transparent);
+        backdrop-filter: blur(12px) saturate(130%);
+      }
+      @media (max-width: 750px) {
+        :root[data-material="system"] .workspace .toolbar-commands[data-expanded] {
+          background: color-mix(in srgb, var(--command-surface) 92%, transparent);
+          backdrop-filter: blur(12px) saturate(130%);
+        }
+      }
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .workspace .present-hud { transition: none; }
+}
+@media (forced-colors: active) {
+  :root .workspace .library-tabs button[aria-selected="true"],
+  :root .workspace .toolbar-toggle[aria-expanded="true"] { text-decoration: underline; }
+}
+
+/* Size the library to its dialog. Only project/category strips scroll sideways. */
+.library-shell { grid-template-columns: minmax(0, 1fr); }
+.library-search, .library-search input, .library-tabs, .library-head > div { min-width: 0; }
+.library-search input { width: 100%; }
+.library-close { flex-shrink: 0; }
+.library-tabs button.active span { color: inherit; }
+@media (max-width: 750px) {
+  :root .workspace .library-head { gap: 6px; padding: 12px; }
+  .library-tabs button { padding-inline: 4px; gap: 2px; }
+  .library-tabs button span { padding-inline: 1px; }
+  .library-tabs button[aria-selected="true"] { font-weight: 700; }
+  .library-preview { max-height: min(42dvh, 55%); }
+  .library-preview .preview-actions button { min-height: 44px; padding-inline: 6px; }
+  .example-colours select { height: 44px; }
+}
+@media (max-width: 360px) {
+  .library-tabs button { flex-direction: column; }
+  .library-tabs button span { line-height: 11px; }
+}
+@media (max-width: 750px) and (max-height: 560px) {
+  .library-shell { display: block; overflow-y: auto; }
+  .library-results, .library-preview { min-height: 180px; max-height: 65dvh; }
 }

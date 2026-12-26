@@ -114,10 +114,26 @@ export async function withBrowser(action, options = {}) {
       });
     if (failures.length) throw failures[0];
   };
+  // Each user hook gets its own deadline. Playwright already limits launch
+  // and navigation, but a pending setup hook can otherwise hold both open.
+  const runHook = async (hook, resources) => {
+    let timer;
+    const deadline = new Promise((_, reject) => {
+      timer = setTimeout(
+        () =>
+          reject(new BrowserActionTimeout("Owned browser action timed out.")),
+        actionTimeoutMs,
+      );
+    });
+    try {
+      return await Promise.race([deadline, hook(resources)]);
+    } finally {
+      clearTimeout(timer);
+    }
+  };
   // Normal completion and thrown errors keep the proven finally cleanup. A
   // SIGINT/SIGTERM otherwise exits before that finally runs; the same teardown
   // is drained once by the signal handler and the exit code is preserved.
-  let actionTimer;
   const owned = createOwnedCleanup(cleanup);
   owned.install();
   try {
@@ -159,29 +175,24 @@ export async function withBrowser(action, options = {}) {
         externalRequests.push(new URL(request.url()).origin);
     });
     const page = await context.newPage();
-    await options.beforeNavigate?.({ page, context, origin });
-    await page.goto(origin, { waitUntil: "networkidle" });
-    await page.waitForFunction(() => Boolean(window.ldraw));
-    const deadline = new Promise((_, reject) => {
-      actionTimer = setTimeout(
-        () =>
-          reject(new BrowserActionTimeout("Owned browser action timed out.")),
-        actionTimeoutMs,
-      );
-    });
-    return await Promise.race([
-      deadline,
-      action({
-        context,
+    if (options.beforeNavigate)
+      await runHook(options.beforeNavigate, {
         page,
+        context,
         origin,
         temporaryRoot,
-        browserErrors,
-        externalRequests,
-      }),
-    ]);
+      });
+    await page.goto(origin, { waitUntil: "networkidle" });
+    await page.waitForFunction(() => Boolean(window.ldraw));
+    return await runHook(action, {
+      context,
+      page,
+      origin,
+      temporaryRoot,
+      browserErrors,
+      externalRequests,
+    });
   } finally {
-    clearTimeout(actionTimer);
     // Keep the signal listeners installed until teardown settles: a signal
     // during cleanup must not restore Node's immediate default exit.
     try {
