@@ -1,3 +1,4 @@
+import { draftInputs } from "./draft-inputs";
 import { fetchCatalogueFile } from "./catalogue-fetch";
 import {
   useCallback,
@@ -180,6 +181,7 @@ export function App() {
   const enabled = useRef(false);
   const pending = useRef("");
   const saving = useRef(false);
+  const matchesDraft = useRef<ReturnType<typeof draftInputs> | null>(null);
   const lastObserved = useRef("");
   const storageRevision = useRef(0);
   const session = useRef(crypto.randomUUID());
@@ -281,6 +283,7 @@ export function App() {
   const observe = useCallback(
     (raw: string) => {
       if (lastObserved.current === raw) return;
+      matchesDraft.current = null;
       lastObserved.current = raw;
       revision.current += 1;
       if (!enabled.current) return;
@@ -1482,8 +1485,10 @@ export function App() {
           zenModeEnabled={presenting}
           excalidrawAPI={setApi}
           onChange={(elements, appState, files) => {
-            if (initialized.current && ready)
-              observe(serializeAsJSON(elements, appState, files, "local"));
+            if (!initialized.current || !ready) return;
+            if (matchesDraft.current?.(elements, appState, files)) return;
+            observe(serializeAsJSON(elements, appState, files, "local"));
+            matchesDraft.current = draftInputs(elements, appState, files);
           }}
           onLibraryChange={rememberPersonalLibrary}
           UIOptions={{
