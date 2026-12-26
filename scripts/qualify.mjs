@@ -720,6 +720,49 @@ await withBrowser(
     checks.push(
       "native exported settings invalidate the draft guard, grid toggle and same-version replacement persist across reload",
     );
+    // Hold two completion notifications while still allowing real IDB writes.
+    // The first write must not announce success for the second edit.
+    await page.locator(".excalidraw__canvas.interactive").click();
+    await page.evaluate(() => {
+      const proto = IDBTransaction.prototype;
+      const completion = Object.getOwnPropertyDescriptor(proto, "oncomplete");
+      window.draftCompletions = [];
+      Object.defineProperty(proto, "oncomplete", {
+        ...completion,
+        set(callback) {
+          if (
+            this.mode !== "readwrite" ||
+            !this.objectStoreNames.contains("drafts")
+          )
+            return completion.set.call(this, callback);
+          completion.set.call(this, (event) => {
+            window.draftCompletions.push(() => callback.call(this, event));
+          });
+        },
+      });
+    });
+    const waitForCompletion = () =>
+      page.waitForFunction(() => window.draftCompletions.length > 0);
+    const release = () =>
+      page.evaluate(() => window.draftCompletions.shift()());
+    await page.keyboard.press("ControlOrMeta+Quote");
+    await waitForCompletion();
+    await page.keyboard.press("ControlOrMeta+Quote");
+    await page.evaluate(
+      () =>
+        new Promise((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+        ),
+    );
+    await release();
+    await waitForCompletion();
+    assert.equal(
+      await page.locator("[role=status]").first().textContent(),
+      "Saving on this browser…",
+    );
+    await release();
+    await waitForSave();
+    checks.push("an earlier save cannot mark a newer edit as saved");
     assert.deepEqual(browserErrors, []);
     assert.deepEqual(externalRequests, []);
   },

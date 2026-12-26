@@ -267,7 +267,7 @@ export function App() {
           raw,
           storageRevision.current,
         );
-        setStatus("Saved on this browser");
+        if (!pending.current) setStatus("Saved on this browser");
       } catch (failure) {
         enabled.current = false;
         setError(
