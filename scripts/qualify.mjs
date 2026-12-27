@@ -309,6 +309,22 @@ await withBrowser(
       return image?.complete && image.naturalWidth > 0;
     });
     await page.screenshot({ path: "output/desktop-export.png" });
+    // An agent can keep editing the canvas while a human reviews the earlier export.
+    const frozen = await page.evaluate(async () => {
+      const { scene, revision } = window.ldraw.readScene();
+      const shape = scene.elements.find(e => e.type === "rectangle");
+      const before = { id: shape.id, x: shape.x };
+      shape.x += 50;
+      await window.ldraw.replaceScene(scene, { expectedRevision: revision });
+      return before;
+    });
+    const sourceReady = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Save editable drawing" }).click();
+    const source = JSON.parse(await readFile(await (await sourceReady).path(), "utf8"));
+    assert.equal(source.elements.find(e => e.id === frozen.id).x, frozen.x);
+    assert.equal(await page.evaluate(id =>
+      window.ldraw.readScene().scene.elements.find(e => e.id === id).x, frozen.id), frozen.x + 50);
+    checks.push("editable preview retains original geometry across an agent edit");
     await page.getByRole("button", { name: "Close export preview" }).click();
     checks.push(
       "same-renderer PNG signature, SVG embedded image/fonts/text and actual export preview",

@@ -61,7 +61,7 @@ import {
 
 type NativeScene = ReturnType<typeof validateScene>;
 type ExportKind = "png" | "svg";
-type Preview = { url: string; blob: Blob; kind: ExportKind; padding: number; selection?: { editable: Blob; count: number } };
+type Preview = { url: string; blob: Blob; kind: ExportKind; padding: number; editable: Blob; selection?: { count: number } };
 export type LocalAPI = {
   readScene: () => { revision: string; scene: NativeScene };
   readViewport: () => {
@@ -696,12 +696,15 @@ export function App() {
         ? selectionScene(api.getSceneElements(), api.getFiles(), appState.selectedElementIds)
         : undefined;
       // Freeze the editable copy with the same objects used for this preview.
-      const selection = selected && {
-        count: selected.elements.length,
-        editable: new Blob([
-          serializeAsJSON(selected.elements, appState, selected.files, "local"),
-        ], { type: "application/json" }),
-      };
+      const selection = selected && { count: selected.elements.length };
+      const editable = new Blob([
+        serializeAsJSON(
+          selected?.elements ?? api.getSceneElements(),
+          appState,
+          selected?.files ?? api.getFiles(),
+          "local",
+        ),
+      ], { type: "application/json" });
       const presentation = (selected?.elements ?? api.getSceneElements()).some(
         (element) => (element.customData as any)?.ldrawPresentation === true,
       );
@@ -711,6 +714,7 @@ export function App() {
       setImageSize("");
       setPreview({
         blob,
+        editable,
         kind,
         padding: presentation ? 0 : 24,
         selection,
@@ -733,8 +737,7 @@ export function App() {
     }
   }
   function savePreviewSource() {
-    if (preview?.selection) download(preview.selection.editable, "selection.excalidraw");
-    else saveEditable();
+    if (preview) download(preview.editable, preview.selection ? "selection.excalidraw" : "drawing.excalidraw");
   }
   function dismissPreview() {
     setPreview(undefined);

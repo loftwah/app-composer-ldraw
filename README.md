@@ -303,11 +303,11 @@ match their recorded SHA-256 and every locked and installed resolution points at
 one of those two copies. The upstream tracking and removal condition are in App Composer #804.
 
 Qualification-to-live time is recorded in a redacted `release-timing/v1`
-receipt under ignored `.release/timing/`. A run at or over 300 seconds still
+receipt under ignored `.release/timing/`. A run at or over 120 seconds still
 completes, then opens or updates one deduplicated `[DELIVERY SLA]` issue; a
 failed GitHub write is queued and never shown as delivered. Set
-`LDRAW_FIRST_EDIT_AT` to an exact UTC `date -u +%Y-%m-%dT%H:%M:%SZ` value to add
-the opt-in first-edit gap. `node scripts/release-watchdog.mjs` reports stale
+`LDRAW_FIRST_EDIT_AT` to an exact UTC `date -u +%Y-%m-%dT%H:%M:%SZ` value before editing.
+Keep that timestamp on retries. The same 120 seconds must include checking the changed task live. `node scripts/release-watchdog.mjs` reports stale
 runs with `--check-stuck` and retries queued alerts with `--retry-pending`, given
 `--repo loftwah/app-composer-ldraw`.
 
