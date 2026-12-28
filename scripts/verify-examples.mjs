@@ -81,6 +81,12 @@ await withBrowser(async ({ context, origin }) => {
     assert.equal(await palette.inputValue(), "game");
     if (process.env.CAPTURE_EXAMPLES)
       await p.screenshot({ path: "output/examples-palette/" + width + ".png" });
+    await p.locator("#paper-portfolio img").click();
+    await p.waitForFunction(() => {
+      const paper = document.getElementById("paper-portfolio");
+      return document.activeElement === paper && paper.scrollLeft > 0;
+    });
+    await button("Fit Portfolio map").click();
     await button("Zoom into Portfolio map").click();
     assert(
       await p

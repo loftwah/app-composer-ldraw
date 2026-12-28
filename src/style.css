@@ -1501,6 +1501,7 @@ kbd {
   height:100%;
   object-fit:contain;
 }
+.example-paper:not([data-zoom]) img { cursor: zoom-in; }
 .example-paper[data-zoom] img {
   width:auto;
   height:auto;

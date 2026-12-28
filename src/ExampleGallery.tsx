@@ -180,9 +180,8 @@ export function ExampleGallery({ project: initial, onClose, onAdd }: Props) {
         colours. Your drawing stays private.
       </p>
       <p>
-        On a phone, tap Zoom in to read the labels. Draw by touch and use a
-        keyboard to edit text. We checked touch and downloads in a phone
-        emulator. Keep the editable file to continue on desktop.
+        Tap a detail to enlarge it. Choose Fit to see the whole drawing.
+        Save editable to pick up where you left off on another device.
       </p>
       <label className="example-colours">
         Example colours
@@ -225,7 +224,35 @@ export function ExampleGallery({ project: initial, onClose, onAdd }: Props) {
                 data-zoom={expanded === example.key || undefined}
                 tabIndex={expanded === example.key ? 0 : undefined}
               >
-                <img src={example.preview} alt={label + " diagram"} />
+                <img
+                  src={example.preview}
+                  alt={label + " diagram"}
+                  draggable={false}
+                  onClick={(event) => {
+                    if (expanded === example.key) return;
+                    const image = event.currentTarget;
+                    const paper = image.parentElement!;
+                    const box = image.getBoundingClientRect();
+                    // The image uses object-fit: contain. Map a point through
+                    // the letterboxing before switching to native resolution.
+                    const scale = Math.min(
+                      box.width / image.naturalWidth,
+                      box.height / image.naturalHeight,
+                    );
+                    if (!Number.isFinite(scale) || !scale) return;
+                    const x = image.naturalWidth / 2 +
+                      (event.clientX - box.left - box.width / 2) / scale;
+                    const y = image.naturalHeight / 2 +
+                      (event.clientY - box.top - box.height / 2) / scale;
+                    setExpanded(example.key);
+                    requestAnimationFrame(() => {
+                      if (!paper.isConnected || !paper.dataset.zoom) return;
+                      paper.scrollLeft = x - paper.clientWidth / 2;
+                      paper.scrollTop = y - paper.clientHeight / 2;
+                      paper.focus({ preventScroll: true });
+                    });
+                  }}
+                />
               </div>
               <div className="example-title">
                 <h3>{label}</h3>
