@@ -1552,11 +1552,9 @@ kbd {
 .example-gallery .example-colours {gap:6px 10px; margin-bottom:10px}
 @media (max-width:520px) {
   .example-gallery .example-colours svg {width:52px}
-  .example-gallery .example-colours select {flex:1; min-width:86px}
+  .example-gallery .example-colours select {flex:1 1 148px; min-width:min(148px,100%)}
 }
-.examples-intro img {border-radius:6px;flex:none;object-fit:cover}
 @media(max-width:540px){
- .examples-intro img {width:72px;height:54px}
  .preview .preview-image {max-height:42dvh}
  .preview .preview-image:not([data-magnified]) img {max-height:42dvh}
  .preview-heading {gap:8px}
