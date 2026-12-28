@@ -1502,6 +1502,7 @@ kbd {
   object-fit:contain;
 }
 .example-paper:not([data-zoom]) img { cursor: zoom-in; }
+.example-paper[data-zoom] { aspect-ratio:auto; height:clamp(200px,45dvh,500px); }
 .example-paper[data-zoom] img {
   width:auto;
   height:auto;
@@ -1547,7 +1548,12 @@ kbd {
 .preview-heading button {min-height:44px; min-width:44px}
 .preview .editable-tip {display:flex;align-items:center;gap:10px;margin:10px 0 0;font-size:14px;line-height:1.4}
 .editable-tip svg {flex:none;stroke:currentColor;fill:none;stroke-width:2;stroke-linejoin:round}
-.examples-intro {display:flex;gap:12px;align-items:center}
+.examples-intro {margin:10px 0; text-wrap:pretty}
+.example-gallery .example-colours {gap:6px 10px; margin-bottom:10px}
+@media (max-width:520px) {
+  .example-gallery .example-colours svg {width:52px}
+  .example-gallery .example-colours select {flex:1; min-width:86px}
+}
 .examples-intro img {border-radius:6px;flex:none;object-fit:cover}
 @media(max-width:540px){
  .examples-intro img {width:72px;height:54px}

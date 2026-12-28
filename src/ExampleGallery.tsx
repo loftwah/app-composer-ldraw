@@ -170,18 +170,7 @@ export function ExampleGallery({ project: initial, onClose, onAdd }: Props) {
         <button onClick={() => dialog.current?.close()}>Close</button>
       </header>
       <p className="examples-intro">
-        <img
-          src="/portfolio/thumbs/ldraw-line-studio.webp"
-          alt=""
-          width="112"
-          height="63"
-        />
-        Copy a picture for a slide or send a link to this example in your chosen
-        colours. Your drawing stays private.
-      </p>
-      <p>
-        Tap a detail to enlarge it. Choose Fit to see the whole drawing.
-        Save editable to pick up where you left off on another device.
+        Tap a detail to zoom. Links share only the example.
       </p>
       <label className="example-colours">
         Example colours
@@ -250,6 +239,7 @@ export function ExampleGallery({ project: initial, onClose, onAdd }: Props) {
                       paper.scrollLeft = x - paper.clientWidth / 2;
                       paper.scrollTop = y - paper.clientHeight / 2;
                       paper.focus({ preventScroll: true });
+                      paper.scrollIntoView({ block: "nearest" });
                     });
                   }}
                 />
