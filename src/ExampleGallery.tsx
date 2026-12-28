@@ -201,7 +201,19 @@ export function ExampleGallery({ project: initial, onClose, onAdd }: Props) {
             </option>
           ))}
         </select>
+        <svg width="86" height="36" viewBox="0 0 86 36" aria-hidden="true"
+          stroke={projects[project].stroke} fill={projects[project].fill} strokeWidth="2.5">
+          <rect x="2" y="5" width="30" height="26" rx="4" />
+          <path d="M32 18h20m-7-6 7 6-7 6" fill="none" strokeLinejoin="round" />
+          <circle cx="69" cy="18" r="14" />
+        </svg>
       </label>
+      {!error && examples.length < Object.keys(presets).length && (
+        <div className="example-progress">
+          <progress aria-label="Examples drawn" value={examples.length} max={Object.keys(presets).length} />
+          <span>{examples.length} / {Object.keys(presets).length}</span>
+        </div>
+      )}
       <div className="example-grid">
         {examples.map((example) => {
           const { label, notes } = presets[example.key];

@@ -1524,6 +1524,14 @@ kbd {
   text-underline-offset:.18em;
 }
 
+.example-progress {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-block: 12px;
+  font: 600 14px/1.5 ui-monospace, monospace;
+}
+.example-progress progress { flex: 1; min-width: 0; }
 .example-colours {
   display:flex; align-items:center; flex-wrap:wrap; gap:.5rem 1rem;
   margin:0 0 1rem; font-weight:600;
