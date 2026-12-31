@@ -36,7 +36,7 @@ export function verifyUpload(sha) {
     "worker.config.json",
   ]);
   assert.deepEqual(json(root + "/config.json"), {
-    producer: { name: "wrangler", version: "4.164.0" },
+    producer: { name: "wrangler", version: "4.177.0" },
     settings: { accountId },
     buildContext: { isPreview: false, mode: "production" },
   });
