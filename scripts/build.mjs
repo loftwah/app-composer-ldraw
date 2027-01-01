@@ -81,6 +81,7 @@ const core = new Set([
   "brand/space.woff2",
   "brand/launcher.css",
   "brand/launcher.js",
+  "brand/maestro-ink.svg",
   "brand/composer-icon-20261022b-96.png",
   ...files.filter(file => file.startsWith("brand/apps/")),
   "architecture/manifest.json",
