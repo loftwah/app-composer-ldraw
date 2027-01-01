@@ -7,6 +7,14 @@
  * "Add to canvas" instead of replacing the drawing.
  */
 
+/** @import { Bounds, Geometry, Scene, SceneCopy, Viewport } from "./insertion.mjs" */
+
+/**
+ * @param {number} width
+ * @param {number} height
+ * @param {number} maxWidth
+ * @param {number} [maxHeight]
+ */
 export function fitSize(width, height, maxWidth, maxHeight = Infinity) {
   const scale = Math.min(1, maxWidth / width, maxHeight / height);
   return {
@@ -15,6 +23,9 @@ export function fitSize(width, height, maxWidth, maxHeight = Infinity) {
   };
 }
 
+/**
+ * @param {string} category
+ */
 export function maxArtworkSize(category) {
   if (["logo", "icon", "component"].includes(category))
     return { width: 320, height: 320 };
@@ -26,6 +37,9 @@ export function maxArtworkSize(category) {
   return { width: 560, height: 440 };
 }
 
+/**
+ * @param {Partial<Viewport>} [appState]
+ */
 export function viewportCenter(appState) {
   const zoom = appState?.zoom?.value || 1;
   return {
@@ -34,6 +48,9 @@ export function viewportCenter(appState) {
   };
 }
 
+/**
+ * @param {readonly Geometry[]} elements
+ */
 export function boundsOf(elements) {
   const visible = elements.filter((element) => !element.isDeleted);
   if (!visible.length) return { left: 0, top: 0, width: 0, height: 0 };
@@ -46,7 +63,13 @@ export function boundsOf(elements) {
   return { left, top, width: right - left, height: bottom - top };
 }
 
-/** Translate every element by a scene-space delta without changing IDs. */
+/**
+ * Translate every element by a scene-space delta without changing IDs.
+ * @template {Geometry} T
+ * @param {readonly T[]} elements
+ * @param {number} dx
+ * @param {number} dy
+ */
 export function translateElements(elements, dx, dy) {
   return elements.map((element) => ({
     ...element,
@@ -55,7 +78,12 @@ export function translateElements(elements, dx, dy) {
   }));
 }
 
-/** Place a group's visual centre at the current viewport centre. */
+/**
+ * Place a group's visual centre at the current viewport centre.
+ * @template {Geometry} T
+ * @param {readonly T[]} elements
+ * @param {Partial<Viewport>} appState
+ */
 export function centerElements(elements, appState) {
   const bounds = boundsOf(elements);
   const center = viewportCenter(appState);
@@ -70,6 +98,9 @@ export function centerElements(elements, appState) {
  * Copy a native scene for additive insertion. IDs, group IDs, frame IDs,
  * text containers, bindings and image file IDs are remapped together so a
  * second copy cannot collide with the drawing that is already open.
+ * @param {Scene} scene
+ * @param {string} prefix
+ * @returns {SceneCopy}
  */
 export function remapScene(scene, prefix) {
   const elements = scene.elements ?? [];
@@ -83,23 +114,24 @@ export function remapScene(scene, prefix) {
   const fileMap = new Map(
     Object.keys(scene.files ?? {}).map((key) => [key, `${prefix}${key}`]),
   );
+  /** @param {string} value */
   const remap = (value, map = idMap) =>
-    value && map.has(value) ? map.get(value) : value;
+    value && map.has(value) ? /** @type {string} */ (map.get(value)) : value;
   const next = structuredClone(scene);
   next.elements = elements.map((element) => {
     const copy = { ...element };
     copy.id = remap(copy.id);
     if (copy.fileId) copy.fileId = remap(copy.fileId, fileMap);
     if (Array.isArray(copy.groupIds))
-      copy.groupIds = copy.groupIds.map((id) => remap(id));
+      copy.groupIds = copy.groupIds.map((/** @type {string} */ id) => remap(id));
     if (copy.frameId) copy.frameId = remap(copy.frameId);
     if (copy.containerId) copy.containerId = remap(copy.containerId);
     if (Array.isArray(copy.boundElements))
-      copy.boundElements = copy.boundElements.map((binding) => ({
+      copy.boundElements = copy.boundElements.map((/** @type {{ id: string }} */ binding) => ({
         ...binding,
         id: remap(binding.id),
       }));
-    for (const key of ["startBinding", "endBinding"]) {
+    for (const key of /** @type {const} */ (["startBinding", "endBinding"])) {
       if (copy[key])
         copy[key] = {
           ...copy[key],
@@ -110,13 +142,18 @@ export function remapScene(scene, prefix) {
   });
   next.files = Object.fromEntries(
     Object.entries(scene.files ?? {}).map(([key, file]) => {
-      const id = remap(key, fileMap);
+      const id = /** @type {typeof file.id} */ (remap(key, fileMap));
       return [id, { ...file, id }];
     }),
   );
-  return next;
+  return /** @type {SceneCopy} */ (next);
 }
 
+/**
+ * @param {Scene} scene
+ * @param {Partial<Viewport>} appState
+ * @param {string} prefix
+ */
 export function sceneElementsForAdd(scene, appState, prefix) {
   const copy = remapScene(scene, prefix);
   const placed = centerElements(copy.elements, appState);
@@ -127,7 +164,11 @@ export function sceneElementsForAdd(scene, appState, prefix) {
   };
 }
 
-
+/**
+ * @param {Bounds} a
+ * @param {Bounds} b
+ * @param {number} [margin]
+ */
 function overlaps(a, b, margin = 20) {
   return !(
     a.left + a.width + margin <= b.left ||
@@ -143,6 +184,10 @@ function overlaps(a, b, margin = 20) {
  * there. If the visible area is genuinely full, place to the right of the
  * existing content and let the editor fit the result. This is deliberately not
  * an append-to-bottom rule.
+ * @template {Geometry} T
+ * @param {readonly T[]} elements
+ * @param {Viewport} appState
+ * @param {readonly Geometry[]} [existing]
  */
 export function placeNearViewport(elements, appState, existing = []) {
   const visible = existing.filter((element) => !element.isDeleted);
@@ -237,6 +282,7 @@ export function placeNearViewport(elements, appState, existing = []) {
       height: size.height,
     },
   ];
+  /** @param {Geometry} element */
   const box = (element) => ({
     left: element.x,
     top: element.y,
@@ -256,7 +302,11 @@ export function placeNearViewport(elements, appState, existing = []) {
   return translateElements(elements, chosen.left - size.left, chosen.top - size.top);
 }
 
-/** Whether the whole group is currently inside the scene viewport. */
+/**
+ * Whether the whole group is currently inside the scene viewport.
+ * @param {readonly Geometry[]} elements
+ * @param {Viewport} appState
+ */
 export function isFullyVisible(elements, appState) {
   const bounds = boundsOf(elements);
   const zoom = appState?.zoom?.value || 1;
