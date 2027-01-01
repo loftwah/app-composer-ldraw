@@ -6,7 +6,6 @@ import {
   useMemo,
   useRef,
   useState,
-  type CSSProperties,
   type SyntheticEvent,
 } from "react";
 import {
@@ -35,7 +34,6 @@ import {
 import { MAX_SCENE_BYTES, validateScene } from "./scene.mjs";
 import { readDraft, writeDraft } from "./storage";
 import {
-  centerElements,
   fitSize,
   isFullyVisible,
   maxArtworkSize,

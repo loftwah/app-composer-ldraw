@@ -19,6 +19,14 @@ pnpm qualify
 node scripts/library-check.mjs   # built app + local Playwright
 ```
 
+`pnpm check` runs `pnpm lint` and `pnpm format:check` alongside the asset
+checks and tests. Lint uses `pnpm check:types` to catch unused locals and
+parameters in both the editor and its JavaScript modules. Prettier checks
+the TypeScript helpers, editor entry point, scene primitives, asset types,
+runtime type test, `package.json` and both TypeScript configurations. Run
+Prettier on the files you changed to avoid unrelated edits. The catalogue
+and font metrics generators own their output.
+
 ## What opens
 
 - **111 artwork entries** — 108 local WebP assets and

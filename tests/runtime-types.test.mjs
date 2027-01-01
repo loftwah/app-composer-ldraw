@@ -36,7 +36,7 @@ test("strict checks reach the implementations behind the scene declarations and 
   assert.notEqual(result.status, 0);
   const diagnostics = result.stdout.replaceAll("\\", "/").split("\n");
   for (const file of scripts) {
-    for (const code of ["TS2322", "TS7006"]) {
+    for (const code of ["TS2322", "TS7006", "TS6133"]) {
       assert(
         diagnostics.some(
           (line) => line.startsWith(file + "(") && line.includes(code),

@@ -6,7 +6,6 @@
  */
 import {
   artworkCategories,
-  artworkProjects,
   portfolioArtwork,
   portfolioCompositions,
   portfolioProjects,

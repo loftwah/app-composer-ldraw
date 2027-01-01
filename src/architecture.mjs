@@ -725,7 +725,6 @@ const NODE_GAP = 16;
 const COLUMN_GAP = 40;
 const LEFT = 28;
 const TOP = 168;
-const HEADER_HEIGHT = 136;
 
 /**
  * One architecture model as native primitive skeletons. The same block is
