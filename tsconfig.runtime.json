@@ -1,0 +1,13 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "allowJs": true, "checkJs": true },
+  "include": [],
+  "files": [
+    "scripts/excalidraw-assets.d.ts",
+    "public/asset-path.js",
+    "public/theme-init.js",
+    "src/composer-maps.mjs",
+    "src/portfolio.mjs",
+    "src/scene.mjs"
+  ]
+}

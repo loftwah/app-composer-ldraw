@@ -10,7 +10,8 @@
   "scripts": {
     "dev": "vite --host 127.0.0.1 --port 4396",
     "build": "node scripts/catalogue.mjs --check && node scripts/brand-assets.mjs --check && node scripts/seo.mjs && node scripts/build.mjs && pnpm --dir cloudflare exec cf build --mode production",
-    "check": "node scripts/brand-assets.mjs --check && node scripts/seo.mjs && tsc --noEmit && node scripts/catalogue.mjs --check && node scripts/architecture-build.mjs --check && node scripts/compositions-build.mjs --check && node --test tests/*.test.mjs",
+    "check:types": "tsc --noEmit && tsc -p tsconfig.runtime.json",
+    "check": "node scripts/brand-assets.mjs --check && node scripts/seo.mjs && pnpm check:types && node scripts/catalogue.mjs --check && node scripts/architecture-build.mjs --check && node scripts/compositions-build.mjs --check && node --test tests/*.test.mjs",
     "test": "node --test tests/*.test.mjs",
     "audit": "node scripts/audit-dependencies.mjs",
     "watchdog": "node scripts/release-watchdog.mjs",

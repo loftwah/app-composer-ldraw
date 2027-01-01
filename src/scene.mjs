@@ -13,7 +13,10 @@ const types = new Set([
   "magicframe",
 ]);
 
-/** Validate bounds without reconstructing elements or losing native metadata. */
+/**
+ * Validate bounds without reconstructing elements or losing native metadata.
+ * @param {unknown} input
+ */
 export function validateScene(input) {
   const raw = typeof input === "string" ? input : JSON.stringify(input);
   if (new TextEncoder().encode(raw).length > MAX_SCENE_BYTES)
@@ -65,6 +68,7 @@ export function validateScene(input) {
       (!Array.isArray(element.points) ||
         element.points.length > 100000 ||
         element.points.some(
+          /** @param {unknown} point */
           (point) =>
             !Array.isArray(point) ||
             point.length !== 2 ||
@@ -103,6 +107,12 @@ export function validateScene(input) {
   return scene;
 }
 
+/**
+ * @typedef {{ revision: number, scene: unknown, previous?: unknown }} Draft
+ * @param {Draft | null | undefined} current
+ * @param {number} expectedRevision
+ * @param {unknown} scene
+ */
 export function nextDraft(current, expectedRevision, scene) {
   if ((current?.revision ?? 0) !== expectedRevision)
     throw new Error(
@@ -116,6 +126,7 @@ export function nextDraft(current, expectedRevision, scene) {
   };
 }
 
+/** @param {Draft | null | undefined} record */
 export function recoverDraft(record) {
   if (!record) return { scene: null, revision: 0, recovered: false };
   try {

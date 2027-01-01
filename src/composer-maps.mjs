@@ -56,6 +56,13 @@ const composerPageGroups = [
   },
 ];
 
+/**
+ * @param {string} key
+ * @param {string} name
+ * @param {string} description
+ * @param {[string, string, [string, string?][], [number, number][]?][]} groups
+ * @param {{intro?: string, reference?: string}} presentation
+ */
 const map = (key, name, description, groups, presentation = {}) => ({
   id: `composer-${key}`,
   name,

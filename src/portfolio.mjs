@@ -4740,6 +4740,7 @@ export const libraryStats = {
   "categories": 11
 };
 
+/** @type {Record<string, (typeof portfolioProjects)[number] | undefined>} */
 export const projectsByKey = {
   "composer": {
     "key": "composer",
@@ -8319,6 +8320,7 @@ export const artworkByProject = {
   ]
 };
 
+/** @param {string} key */
 export function projectFor(key) {
   return projectsByKey[key] ?? null;
 }

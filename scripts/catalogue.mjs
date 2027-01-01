@@ -211,10 +211,12 @@ export const architectureCatalogue = ${JSON.stringify(sortedArchitecture, null, 
 
 export const libraryStats = ${JSON.stringify(libraryStats, null, 2)};
 
+/** @type {Record<string, (typeof portfolioProjects)[number] | undefined>} */
 export const projectsByKey = ${JSON.stringify(projectByKey, null, 2)};
 
 export const artworkByProject = ${JSON.stringify(projectArtwork, null, 2)};
 
+/** @param {string} key */
 export function projectFor(key) {
   return projectsByKey[key] ?? null;
 }
