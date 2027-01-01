@@ -72,6 +72,8 @@ for (const width of [1440, 390, 320])
         x: box.x + (shape.x + shape.width / 2 + scrollX) * zoom,
         y: box.y + (shape.y + shape.height / 2 + scrollY) * zoom,
         shape: shape.id,
+        shapeX: shape.x,
+        labelX: label.x,
         label: label.id,
         count: scene.elements.length,
       };
@@ -89,7 +91,38 @@ for (const width of [1440, 390, 320])
         type: "touchEnd",
         touchPoints: [],
       });
-    } else await page.mouse.click(target.x, target.y);
+    } else {
+      await page.mouse.click(target.x, target.y);
+      const atOffset = (dx) =>
+        page.waitForFunction(
+          ({ shape, label, shapeX, labelX, dx }) => {
+            const { elements } = window.ldraw.readScene().scene;
+            return (
+              elements.find((e) => e.id === shape)?.x === shapeX + dx &&
+              elements.find((e) => e.id === label)?.x === labelX + dx
+            );
+          },
+          { ...target, dx },
+        );
+      const mod = process.platform === "darwin" ? "Meta" : "Control";
+      await page.keyboard.press("ArrowRight");
+      await atOffset(1);
+      await page.keyboard.press(mod + "+z");
+      await atOffset(0);
+      await page.keyboard.press(mod + "+Shift+z");
+      await atOffset(1);
+      await page.keyboard.down("ArrowRight");
+      await page.keyboard.down("ArrowRight");
+      await page.keyboard.up("ArrowRight");
+      await atOffset(3);
+      await page.keyboard.press(mod + "+z");
+      await atOffset(1);
+      await page.keyboard.press(mod + "+z");
+      await atOffset(0);
+      await page.keyboard.press(mod + "+Shift+z");
+      await atOffset(1);
+      console.log("Nudge, grouped key repeat, Undo and Redo preserved the bound label");
+    }
     await options();
     const snapshot = (name) =>
       page.screenshot({
