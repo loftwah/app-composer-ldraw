@@ -7,6 +7,41 @@ import { validateScene } from "../src/scene.mjs";
 import { presetCatalog, projects } from "../src/diagrams.mjs";
 const live = process.argv.includes("--live");
 await withBrowser(async ({ context, origin }) => {
+  if (!live) {
+    // Keep this cold-start check separate from the installed offline worker.
+    const cold = await context.browser().newContext({
+      serviceWorkers: "block",
+      viewport: { width: 1440, height: 950 },
+    });
+    try {
+      for (const fail of [false, true]) {
+        const page = await cold.newPage();
+        const request = new Promise((resolve) =>
+          page.route("**/brand/launcher.js", resolve),
+        );
+        await page.goto(origin, { waitUntil: "domcontentloaded" });
+        const route = await request;
+        const apps = page.locator("[data-open-apps]");
+        await apps.waitFor();
+        assert(await apps.isDisabled());
+        if (fail) {
+          await route.abort();
+          await page.locator('a[href="https://composer.loftwah.com/apps"]').waitFor();
+        } else {
+          await route.continue();
+          await page.locator("[data-open-apps]:enabled").waitFor();
+          await apps.press("Enter");
+          await page.locator("#app-navigation[open]").waitFor();
+          await page.keyboard.press("Escape");
+          await page.waitForFunction(() => document.activeElement?.hasAttribute("data-open-apps"));
+        }
+        await page.close();
+      }
+    } finally {
+      await cold.close();
+    }
+    console.log("Cold launcher readiness and catalogue fallback passed.");
+  }
   const p = await context.newPage();
   // Exercise the clipboard boundary without replacing the user's clipboard.
   await p.addInitScript(() => {

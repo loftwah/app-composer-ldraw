@@ -137,6 +137,7 @@ const newDrawingTip = "New drawing. Press R for a rectangle or open Examples to 
 export function App() {
   const [api, setApi] = useState<ExcalidrawImperativeAPI>();
   const [ready, setReady] = useState(false);
+  const [launcher, setLauncher] = useState<"loading" | "ready" | "failed">("loading");
   const [status, setStatus] = useState("Opening local drawing…");
   const [error, setError] = useState("");
   const [fontError, setFontError] = useState("");
@@ -655,6 +656,9 @@ export function App() {
     dialog.addEventListener("keydown", isolate);
     const script = document.createElement("script");
     script.src = "/brand/launcher.js";
+    script.onload = () =>
+      setLauncher(document.querySelector("[data-open-apps][aria-expanded]") ? "ready" : "failed");
+    script.onerror = () => setLauncher("failed");
     document.body.append(script);
     return () => dialog.removeEventListener("keydown", isolate);
   }, []);
@@ -1411,7 +1415,13 @@ export function App() {
             </button>
           </div>
           <div className="toolbar-group appearance-actions">
-            <button type="button" data-open-apps aria-haspopup="dialog">Apps</button>
+            {launcher === "failed" ? (
+              <a href="https://composer.loftwah.com/apps">Apps</a>
+            ) : (
+              <button type="button" data-open-apps aria-haspopup="dialog" disabled={launcher === "loading"}>
+                Apps
+              </button>
+            )}
             <label>
               Appearance
               <select
