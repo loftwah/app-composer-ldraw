@@ -105,10 +105,32 @@ for (const width of [1440, 390, 320])
           { ...target, dx },
         );
       const mod = process.platform === "darwin" ? "Meta" : "Control";
+      // Native import can rebase a connector. Compare its visible vertices.
+      const boundVertices = () =>
+        page.evaluate((id) => {
+          const { elements } = window.ldraw.readScene().scene;
+          return elements
+            .filter(
+              (e) =>
+                e.type === "arrow" &&
+                (e.startBinding?.elementId === id ||
+                  e.endBinding?.elementId === id),
+            )
+            .flatMap((e) => e.points.map(([dx, dy]) => [e.x + dx, e.y + dy]));
+        }, target.shape);
+      const vertices = await boundVertices();
+      assert.equal(vertices.length, 2);
       await page.keyboard.press("ArrowRight");
       await atOffset(1);
       await page.keyboard.press(mod + "+z");
       await atOffset(0);
+      const restored = await boundVertices();
+      assert.equal(restored.length, vertices.length);
+      for (const [i, [x, y]] of vertices.entries())
+        assert(
+          Math.hypot(restored[i][0] - x, restored[i][1] - y) < 1e-7,
+          "Undo shifted a bound connector in the new Creator journey",
+        );
       await page.keyboard.press(mod + "+Shift+z");
       await atOffset(1);
       await page.keyboard.down("ArrowRight");

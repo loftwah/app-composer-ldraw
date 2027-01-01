@@ -70,6 +70,31 @@ export function makePreset(
     project as ProjectName,
     ink,
   ).map((element) => ({ ...element, y: (element.y ?? 0) + offsetY }));
+  // Excalidraw 0.18.1 insets skeletons by 0.5 but binds with a minimum
+  // gap of 1. Start new horizontal flows at the rounded side's binding
+  // position so the first Undo does not shorten their arrows.
+  const chip = elements.find((e) => e.id === "preset-flow-1");
+  if (
+    chip?.type === "rectangle" &&
+    chip.roundness?.type === 3 &&
+    chip.width &&
+    chip.height
+  ) {
+    const dx = chip.width / 2 + 1;
+    const inset = dx / Math.hypot(dx, chip.height / 2 + 1) - 0.5;
+    for (const [i, e] of elements.entries()) {
+      if (
+        e.type !== "arrow" ||
+        !e.id?.startsWith("preset-flow-arrow-") ||
+        !e.width ||
+        e.height !== 0
+      )
+        continue;
+      // Let the native converter create both points from the adjusted width.
+      const { points, ...arrow } = e;
+      elements[i] = { ...arrow, x: e.x + inset, width: e.width - 2 * inset };
+    }
+  }
   return convertToExcalidrawElements(elements);
 }
 
