@@ -96,6 +96,8 @@ export type CompositionEntry = {
   description: string;
   scene: string;
   preview: string;
+  previewSha256: string;
+  sceneSha256: string;
   credit: string;
   note: string;
   tags: string[];

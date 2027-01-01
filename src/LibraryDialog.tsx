@@ -13,6 +13,7 @@ import {
 import { CopyImageButton, imageFileAsPng } from "./CopyImageButton";
 import { BlockPreview } from "./BlockPreview";
 import {
+  type SearchEntry,
   assetEntries,
   categoriesFor,
   entryKey,
@@ -67,7 +68,7 @@ const categoryEmoji: Record<string, string> = {
   template: "▭",
 };
 
-function Status({ entry }: { entry: any }) {
+function Status({ entry }: { entry: { status?: string; statusLabel?: string; note?: string } }) {
   return (
     <em
       className={`status-badge status-${statusTone(entry.status)}`}
@@ -85,7 +86,7 @@ function ProjectRail({
   favourites,
   recent,
 }: {
-  entries: any[];
+  entries: (ArtworkEntry | DiagramEntry)[];
   project: string;
   setProject: (value: string) => void;
   favourites: Set<string>;
@@ -246,9 +247,9 @@ export function LibraryDialog({
         : visibleBlocks;
 
   useEffect(() => {
-    const keys = new Set(currentList.map((entry: any) => entryKey(entry)));
+    const keys = new Set(currentList.map((entry) => entryKey(entry)));
     if (selectedKey && keys.has(selectedKey)) return;
-    setSelectedKey(currentList.length ? entryKey(currentList[0] as any) : "");
+    setSelectedKey(currentList.length ? entryKey(currentList[0]) : "");
   }, [currentList, selectedKey]);
 
   const selected: any =
@@ -258,7 +259,7 @@ export function LibraryDialog({
         ? visibleDiagrams.find((entry) => entryKey(entry) === selectedKey)
         : visibleBlocks.find((entry) => entryKey(entry) === selectedKey);
 
-  const remember = (entry: any) => {
+  const remember = (entry: SearchEntry) => {
     const key = entryKey(entry);
     setRecent((current) => pushRecent(current, key));
   };
@@ -283,7 +284,7 @@ export function LibraryDialog({
     if (await onInsertBlock(entry)) remember(entry);
   };
 
-  const toggleFav = (entry: any) => {
+  const toggleFav = (entry: SearchEntry) => {
     setFavourites((current) => toggleFavourite(current, entryKey(entry)));
   };
 

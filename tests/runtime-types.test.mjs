@@ -15,6 +15,7 @@ test("strict checks reach the implementations behind the scene declarations and 
     "src/compositions.mjs",
     "src/primitives.mjs",
     "src/architecture.mjs",
+    "src/library.mjs",
     "src/portfolio.mjs",
     "src/scene.mjs",
   ];
@@ -23,6 +24,7 @@ test("strict checks reach the implementations behind the scene declarations and 
     "tsconfig.runtime.json",
     "scripts/excalidraw-assets.d.ts",
     "src/portfolio.d.mts",
+    "src/library.d.mts",
     "src/scene.d.mts",
     ...scripts,
   ]) {

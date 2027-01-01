@@ -13,6 +13,7 @@ import {
   projectsByKey,
 } from "./portfolio.mjs";
 
+/** @typedef {import("./library.mjs").SearchEntry} SearchEntry */
 export const LIBRARY_FAVOURITES_KEY = "ldraw:library:favourites:v1";
 export const LIBRARY_RECENT_KEY = "ldraw:library:recent:v1";
 export const RECENT_LIMIT = 12;
@@ -22,6 +23,7 @@ export const SPECIAL_PROJECTS = [
   { key: "recent", label: "Recently used" },
 ];
 
+/** @param {import("./portfolio.mjs").PortfolioArtwork} item */
 export function artworkCustomData(item) {
   return {
     ldrawArtworkId: item.id,
@@ -37,6 +39,7 @@ export function artworkCustomData(item) {
   };
 }
 
+/** @param {SearchEntry} entry */
 export function entryKey(entry) {
   const kind =
     entry.kind ??
@@ -48,6 +51,7 @@ export function entryKey(entry) {
   return `${kind}:${entry.id}`;
 }
 
+/** @param {import("./portfolio.mjs").CompositionEntry} composition */
 function compositionEntry(composition) {
   const project = projectsByKey[composition.project] ?? {};
   return {
@@ -78,6 +82,7 @@ export const assetEntries = [
   ...portfolioCompositions.map(compositionEntry),
 ];
 
+/** @param {unknown} value */
 function normalise(value) {
   return String(value ?? "")
     .toLowerCase()
@@ -85,6 +90,7 @@ function normalise(value) {
     .trim();
 }
 
+/** @param {SearchEntry} entry */
 export function searchHaystack(entry) {
   return normalise(
     [
@@ -110,6 +116,7 @@ export function searchHaystack(entry) {
   );
 }
 
+/** @param {SearchEntry} entry @param {string} query */
 export function matchesQuery(entry, query) {
   const tokens = normalise(query).split(" ").filter(Boolean);
   if (!tokens.length) return true;
@@ -117,6 +124,11 @@ export function matchesQuery(entry, query) {
   return tokens.every((token) => haystack.includes(token));
 }
 
+/**
+ * @template {SearchEntry} T
+ * @param {T[]} entries
+ * @param {Parameters<typeof import("./library.mjs").filterEntries>[1]} [options]
+ */
 export function filterEntries(
   entries,
   {
@@ -134,7 +146,7 @@ export function filterEntries(
     const order = new Map(recentIds.map((key, index) => [key, index]));
     result = result
       .filter((entry) => order.has(entryKey(entry)))
-      .sort((a, b) => order.get(entryKey(a)) - order.get(entryKey(b)));
+      .sort((a, b) => /** @type {number} */ (order.get(entryKey(a))) - /** @type {number} */ (order.get(entryKey(b))));
   } else if (project !== "all") {
     result = result.filter((entry) => entry.project === project);
   }
@@ -160,10 +172,12 @@ function storage() {
   }
 }
 
+/** @param {string} key */
 function limitFor(key) {
   return key === LIBRARY_RECENT_KEY ? RECENT_LIMIT : Infinity;
 }
 
+/** @param {string} key */
 export function readStringArray(key) {
   const store = storage();
   if (!store) return [];
@@ -177,6 +191,7 @@ export function readStringArray(key) {
   }
 }
 
+/** @param {string} key @param {string[]} values */
 export function writeStringArray(key, values) {
   const store = storage();
   if (!store) return false;
@@ -188,6 +203,7 @@ export function writeStringArray(key, values) {
   }
 }
 
+/** @param {Set<string>} ids @param {string} key */
 export function toggleFavourite(ids, key) {
   const next = new Set(ids);
   if (next.has(key)) next.delete(key);
@@ -195,6 +211,7 @@ export function toggleFavourite(ids, key) {
   return next;
 }
 
+/** @param {string[]} list @param {string} key */
 export function pushRecent(list, key) {
   return [key, ...list.filter((value) => value !== key)].slice(0, RECENT_LIMIT);
 }
@@ -216,6 +233,7 @@ export function projectGroupsFor(entries = assetEntries) {
   }));
 }
 
+/** @param {string | undefined} status */
 export function statusTone(status) {
   if (status === "approved") return "good";
   if (status === "qualified") return "qualified";

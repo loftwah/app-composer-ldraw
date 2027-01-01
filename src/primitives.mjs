@@ -4,7 +4,7 @@
  * @param {number} y
  * @param {number} width
  * @param {number} height
- * @param {{stroke?: string, fill?: string, fillStyle?: string, strokeWidth?: number, strokeStyle?: string, roundness?: boolean, customData?: Record<string, string | boolean>}} [options]
+ * @param {{stroke?: string, fill?: string, fillStyle?: string, strokeWidth?: number, strokeStyle?: string, roundness?: boolean | {type: 3}, customData?: Record<string, string | boolean>}} [options]
  */
 export function rect(id, x, y, width, height, options = {}) {
   return {
