@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { appendFileSync, cpSync, mkdtempSync, rmSync } from "node:fs";
+import { appendFileSync, cpSync, globSync, mkdtempSync, rmSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { test } from "node:test";
 
@@ -11,21 +11,13 @@ test("strict checks reach the implementations behind the scene declarations and 
   const scripts = [
     "public/asset-path.js",
     "public/theme-init.js",
-    "src/composer-maps.mjs",
-    "src/compositions.mjs",
-    "src/primitives.mjs",
-    "src/architecture.mjs",
-    "src/library.mjs",
-    "src/portfolio.mjs",
-    "src/scene.mjs",
+    ...globSync("src/**/*.mjs"),
   ];
   for (const file of [
     "tsconfig.json",
     "tsconfig.runtime.json",
     "scripts/excalidraw-assets.d.ts",
-    "src/portfolio.d.mts",
-    "src/library.d.mts",
-    "src/scene.d.mts",
+    ...globSync("src/**/*.d.mts"),
     ...scripts,
   ]) {
     cpSync(file, join(cwd, file));
