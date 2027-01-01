@@ -1,3 +1,5 @@
+import { rect, text, arrow } from "./primitives.mjs";
+
 /**
  * Source-verified portfolio architecture models.
  *
@@ -32,6 +34,11 @@ const projectPalette = {
   woodhouse: ["#4D7C0F", "#ECFCCB"],
 };
 
+/**
+ * @param {{key: keyof typeof projectPalette, title: string, subtitle: string,
+ *   sources: string[], facts: string[], nodes: [string, string, string][],
+ *   links: [string, string][], reviewed?: string}} input
+ */
 const model = (input) => ({
   ...input,
   accent: projectPalette[input.key]?.[0] ?? "#FC5B05",
@@ -720,72 +727,12 @@ const LEFT = 28;
 const TOP = 168;
 const HEADER_HEIGHT = 136;
 
-function rect(id, x, y, width, height, options = {}) {
-  return {
-    id,
-    type: "rectangle",
-    x,
-    y,
-    width,
-    height,
-    strokeColor: options.stroke ?? "#1D2330",
-    backgroundColor: options.fill ?? "transparent",
-    fillStyle: "solid",
-    strokeWidth: options.strokeWidth ?? 1.5,
-    strokeStyle: "solid",
-    roughness: 0,
-    roundness: options.roundness === false ? null : { type: 3 },
-    opacity: 100,
-  };
-}
-
-function text(id, x, y, value, options = {}) {
-  return {
-    id,
-    type: "text",
-    x,
-    y,
-    text: value,
-    fontSize: options.size ?? 16,
-    fontFamily: 5,
-    strokeColor: options.color ?? "#1D2330",
-    textAlign: "left",
-    verticalAlign: "top",
-    opacity: 100,
-  };
-}
-
-function arrow(id, x1, y1, x2, y2, options = {}) {
-  // Excalidraw accepts negative deltas, but keeping the element's top-left at
-  // the visual minimum makes native bounds, tests and future transforms
-  // simpler. The points still preserve the requested direction.
-  const left = Math.min(x1, x2);
-  const top = Math.min(y1, y2);
-  return {
-    id,
-    type: "arrow",
-    x: left,
-    y: top,
-    width: Math.abs(x2 - x1),
-    height: Math.abs(y2 - y1),
-    points: [
-      [x1 - left, y1 - top],
-      [x2 - left, y2 - top],
-    ],
-    strokeColor: options.stroke ?? "#FC5B05",
-    strokeWidth: options.strokeWidth ?? 1.5,
-    strokeStyle: "solid",
-    roughness: 0,
-    endArrowhead: "arrow",
-    startArrowhead: null,
-    opacity: 100,
-  };
-}
-
 /**
  * One architecture model as native primitive skeletons. The same block is
  * inserted from the Library and used to author the committed architecture
  * scene, so there is only one diagram source.
+ * @param {ReturnType<typeof model>} entry
+ * @param {{accent?: string, tint?: string}} [palette]
  */
 export function architectureBlock(entry, palette = {}) {
   const accent = palette.accent ?? entry.accent ?? "#FC5B05";
@@ -794,6 +741,7 @@ export function architectureBlock(entry, palette = {}) {
   const muted = "#6B645C";
   const paper = "#F7F3EA";
   const id = `arch-${entry.key}`;
+  /** @type {Map<string, {x:number, y:number, width:number, height:number}>} */
   const byKey = new Map();
   const elements = [];
   // Nodes are authored in three consecutive groups, one per column. Keeping

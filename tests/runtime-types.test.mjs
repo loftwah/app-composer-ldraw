@@ -12,6 +12,9 @@ test("strict checks reach the implementations behind the scene declarations and 
     "public/asset-path.js",
     "public/theme-init.js",
     "src/composer-maps.mjs",
+    "src/compositions.mjs",
+    "src/primitives.mjs",
+    "src/architecture.mjs",
     "src/portfolio.mjs",
     "src/scene.mjs",
   ];

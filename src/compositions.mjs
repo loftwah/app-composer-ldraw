@@ -1,3 +1,5 @@
+import { rect as rectShape, text, arrow as arrowShape, line as lineShape } from "./primitives.mjs";
+
 /**
  * Authored 16:9 presentation compositions.
  *
@@ -14,86 +16,19 @@ const MUTED = "#6B645C";
 const SOFT = "#C8C8CF";
 const RULE = "#3B3B42";
 
-function rect(id, x, y, width, height, options = {}) {
-  return {
-    id,
-    type: "rectangle",
-    x,
-    y,
-    width,
-    height,
-    strokeColor: options.stroke ?? RULE,
-    backgroundColor: options.fill ?? "transparent",
-    fillStyle: "solid",
-    strokeWidth: options.strokeWidth ?? 1,
-    strokeStyle: options.strokeStyle ?? "solid",
-    roughness: 0,
-    roundness: options.roundness === false ? null : { type: 3 },
-    opacity: 100,
-    ...(options.customData ? { customData: options.customData } : {}),
-  };
-}
+/** @type {typeof rectShape} */
+const rect = (id, x, y, width, height, options) =>
+  rectShape(id, x, y, width, height, { stroke: RULE, strokeWidth: 1, ...options });
 
-function text(id, x, y, value, options = {}) {
-  return {
-    id,
-    type: "text",
-    x,
-    y,
-    text: value,
-    fontSize: options.size ?? 16,
-    fontFamily: 5,
-    strokeColor: options.color ?? INK,
-    textAlign: "left",
-    verticalAlign: "top",
-    opacity: 100,
-  };
-}
+/** @type {typeof arrowShape} */
+const arrow = (id, x1, y1, x2, y2, options) =>
+  arrowShape(id, x1, y1, x2, y2, { strokeWidth: 2, ...options });
 
-function line(id, x, y, width, height, options = {}) {
-  return {
-    id,
-    type: "line",
-    x,
-    y,
-    width,
-    height,
-    points: [
-      [0, 0],
-      [width, height],
-    ],
-    strokeColor: options.stroke ?? RULE,
-    strokeWidth: options.strokeWidth ?? 1,
-    strokeStyle: "solid",
-    roughness: 0,
-    opacity: 100,
-  };
-}
+/** @type {typeof lineShape} */
+const line = (id, x, y, width, height, options) =>
+  lineShape(id, x, y, width, height, { stroke: RULE, ...options });
 
-function arrow(id, x1, y1, x2, y2, options = {}) {
-  const left = Math.min(x1, x2);
-  const top = Math.min(y1, y2);
-  return {
-    id,
-    type: "arrow",
-    x: left,
-    y: top,
-    width: Math.abs(x2 - x1),
-    height: Math.abs(y2 - y1),
-    points: [
-      [x1 - left, y1 - top],
-      [x2 - left, y2 - top],
-    ],
-    strokeColor: options.stroke ?? ORANGE,
-    strokeWidth: options.strokeWidth ?? 2,
-    strokeStyle: "solid",
-    roughness: 0,
-    endArrowhead: "arrow",
-    startArrowhead: null,
-    opacity: 100,
-  };
-}
-
+/** @param {string} prefix */
 function stageFrame(prefix) {
   return [
     rect(`${prefix}-bg`, 0, 0, 1920, 1080, {

@@ -1,3 +1,5 @@
+import { rect, text, line } from "./primitives.mjs";
+
 /**
  * Pure diagram data for LDraw's built-in library and starting examples.
  *
@@ -302,41 +304,11 @@ export const projectBrand = {
   },
 };
 
-function rectangle(id, x, y, width, height, options = {}) {
-  return {
-    id,
-    type: "rectangle",
-    x,
-    y,
-    width,
-    height,
-    strokeColor: options.stroke ?? INK,
-    backgroundColor: options.fill ?? "transparent",
-    fillStyle: options.fillStyle ?? "solid",
-    strokeWidth: options.strokeWidth ?? 2,
-    strokeStyle: "solid",
-    roughness: 0,
-    roundness: options.roundness === false ? null : { type: 3 },
-    opacity: 100,
-  };
-}
+/** @type {typeof rect} */
+const rectangle = (id, x, y, width, height, options) =>
+  rect(id, x, y, width, height, { strokeWidth: 2, ...options });
 
-function text(id, x, y, value, options = {}) {
-  return {
-    id,
-    type: "text",
-    x,
-    y,
-    text: value,
-    fontSize: options.size ?? 16,
-    fontFamily: 5,
-    strokeColor: options.color ?? INK,
-    textAlign: "left",
-    verticalAlign: "top",
-    opacity: 100,
-  };
-}
-
+// Workflow arrows take signed deltas. Presentation arrows take endpoints.
 function arrow(id, x, y, width, height, options = {}) {
   return {
     id,
@@ -355,26 +327,6 @@ function arrow(id, x, y, width, height, options = {}) {
     roughness: 0,
     endArrowhead: "arrow",
     startArrowhead: null,
-    opacity: 100,
-  };
-}
-
-function line(id, x, y, width, height, options = {}) {
-  return {
-    id,
-    type: "line",
-    x,
-    y,
-    width,
-    height,
-    points: [
-      [0, 0],
-      [width, height],
-    ],
-    strokeColor: options.stroke ?? LINE,
-    strokeWidth: options.strokeWidth ?? 1,
-    strokeStyle: "solid",
-    roughness: 0,
     opacity: 100,
   };
 }
