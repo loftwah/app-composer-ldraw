@@ -213,6 +213,12 @@ export function placeNearViewport(elements, appState, existing = []) {
   };
   const viewportRight = viewport.left + viewport.width;
   const viewportBottom = viewport.top + viewport.height;
+  const rightOfContent = {
+    left: right + gap,
+    top: center.y - size.height / 2,
+    width: size.width,
+    height: size.height,
+  };
   const candidates = [
     centered,
     {
@@ -239,12 +245,7 @@ export function placeNearViewport(elements, appState, existing = []) {
       width: size.width,
       height: size.height,
     },
-    {
-      left: right + gap,
-      top: center.y - size.height / 2,
-      width: size.width,
-      height: size.height,
-    },
+    rightOfContent,
     {
       left: existingBounds.left - gap - size.width,
       top: center.y - size.height / 2,
@@ -271,12 +272,6 @@ export function placeNearViewport(elements, appState, existing = []) {
     },
     {
       left: center.x - size.width / 2,
-      top: bottom + gap,
-      width: size.width,
-      height: size.height,
-    },
-    {
-      left: center.x - size.width / 2,
       top: viewport.top + viewport.height - size.height - 24,
       width: size.width,
       height: size.height,
@@ -293,12 +288,7 @@ export function placeNearViewport(elements, appState, existing = []) {
   const chosen =
     candidates.find((candidate) =>
       occupied.every((area) => !overlaps(candidate, area)),
-    ) ?? {
-      left: right + gap,
-      top: center.y - size.height / 2,
-      width: size.width,
-      height: size.height,
-    };
+    ) ?? rightOfContent;
   return translateElements(elements, chosen.left - size.left, chosen.top - size.top);
 }
 
