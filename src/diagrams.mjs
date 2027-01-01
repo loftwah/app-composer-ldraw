@@ -309,6 +309,14 @@ const rectangle = (id, x, y, width, height, options) =>
   rect(id, x, y, width, height, { strokeWidth: 2, ...options });
 
 // Workflow arrows take signed deltas. Presentation arrows take endpoints.
+/**
+ * @param {string} id
+ * @param {number} x
+ * @param {number} y
+ * @param {number} width
+ * @param {number} height
+ * @param {Parameters<typeof line>[5]} [options]
+ */
 function arrow(id, x, y, width, height, options = {}) {
   return {
     id,
@@ -331,6 +339,14 @@ function arrow(id, x, y, width, height, options = {}) {
   };
 }
 
+/**
+ * @typedef {{width?: number, height?: number, accent?: string, tint?: string, strokeWidth?: number, size?: number, labelColor?: string}} ChipOptions
+ * @param {string} id
+ * @param {number} x
+ * @param {number} y
+ * @param {string} label
+ * @param {ChipOptions} [options]
+ */
 function chip(id, x, y, label, options = {}) {
   const width = options.width ?? 150;
   const height = options.height ?? 54;
@@ -351,10 +367,19 @@ function chip(id, x, y, label, options = {}) {
   ];
 }
 
+/**
+ * @typedef {ReturnType<typeof arrow> & {start?: {id: string}, end?: {id: string}}} FlowArrow
+ * @param {string} id
+ * @param {number} x
+ * @param {number} y
+ * @param {string[]} labels
+ * @param {ChipOptions & {gap?: number}} [options]
+ */
 function flow(id, x, y, labels, options = {}) {
   const width = options.width ?? 150;
   const height = options.height ?? 54;
   const gap = options.gap ?? 34;
+  /** @type {(ReturnType<typeof chip>[number] | FlowArrow)[]} */
   const elements = [];
   labels.forEach((label, index) => {
     elements.push(
@@ -365,6 +390,7 @@ function flow(id, x, y, labels, options = {}) {
       }),
     );
     if (index < labels.length - 1) {
+      /** @type {FlowArrow} */
       const connector = arrow(
         `${id}-arrow-${index + 1}`,
         x + index * (width + gap) + width,
@@ -381,6 +407,13 @@ function flow(id, x, y, labels, options = {}) {
   return elements;
 }
 
+/**
+ * @param {string} id
+ * @param {number} x
+ * @param {number} y
+ * @param {Pick<typeof apps[number], "title" | "subtitle" | "accent" | "tint">} app
+ * @param {{width?: number, height?: number, titleSize?: number}} [options]
+ */
 export function appCard(id, x, y, app, options = {}) {
   const width = options.width ?? 240;
   const height = options.height ?? 124;
@@ -410,6 +443,12 @@ export function appCard(id, x, y, app, options = {}) {
   ];
 }
 
+/**
+ * @param {string} id
+ * @param {number} x
+ * @param {number} y
+ * @param {{width?: number, height?: number, accent?: string, url?: string, rows?: number[], title?: string, labelColor?: string}} [options]
+ */
 function browserFrame(id, x, y, options = {}) {
   const width = options.width ?? 360;
   const height = options.height ?? 210;
@@ -470,6 +509,12 @@ function browserFrame(id, x, y, options = {}) {
   return elements;
 }
 
+/**
+ * @param {string} id
+ * @param {number} x
+ * @param {number} y
+ * @param {{accent?: string}} [options]
+ */
 function phoneFrame(id, x, y, options = {}) {
   const accent = options.accent ?? ORANGE;
   return [
@@ -512,6 +557,12 @@ function phoneFrame(id, x, y, options = {}) {
   ];
 }
 
+/**
+ * @param {string} id
+ * @param {number} x
+ * @param {number} y
+ * @param {{accent?: string, rows?: string[], title?: string}} [options]
+ */
 function checklist(id, x, y, options = {}) {
   const accent = options.accent ?? ORANGE;
   const rows = options.rows ?? [
@@ -546,6 +597,12 @@ function checklist(id, x, y, options = {}) {
   return elements;
 }
 
+/**
+ * @param {string} id
+ * @param {number} x
+ * @param {number} y
+ * @param {string} [accent]
+ */
 function storageStack(id, x, y, accent = BLUE) {
   const items = [
     ["D1", "Relational data"],
@@ -553,6 +610,7 @@ function storageStack(id, x, y, accent = BLUE) {
     ["KV", "Small shared state"],
     ["Queues", "Retryable work"],
   ];
+  /** @type {(ReturnType<typeof rectangle> | ReturnType<typeof text>)[]} */
   const elements = [];
   items.forEach(([name, note], index) => {
     const top = y + index * 62;
@@ -725,6 +783,10 @@ const portfolioWorkflows = [
   },
 ];
 
+/**
+ * @param {typeof workflowStarters[number] & {note?: string}} workflow
+ * @param {string} collection
+ */
 function workflowBlock({ id, name, description, stages, accent, tint, note }, collection) {
   const key = `workflow-${id}`;
   return {
@@ -748,6 +810,9 @@ function workflowBlock({ id, name, description, stages, accent, tint, note }, co
   };
 }
 
+/**
+ * @param {typeof composerMaps[number] & {reference?: string, intro?: string}} map
+ */
 function composerMapBlock({ id, name, description, groups, reference, intro }) {
   const width = 204;
   const gap = 34;
@@ -819,6 +884,7 @@ function composerMapBlock({ id, name, description, groups, reference, intro }) {
 
 function publicPageDecisionFlow() {
   const id = composerPageDecisionId;
+  /** @type {[string, number, number, string][]} */
   const boxes = [
     ["task", 0, 158, "Name the visitor’s task"],
     ["question", 280, 158, "Same task and result?"],
@@ -827,6 +893,7 @@ function publicPageDecisionFlow() {
     ["place", 610, 232, "Choose a parent page"],
     ["publish", 890, 232, "Give it one clear job"],
   ];
+  /** @type {[string, string, number, number, number, number][]} */
   const connections = [
     ["task", "question", 226, 188, 54, 0],
     ["question", "reuse", 506, 188, 104, -74],
@@ -1240,7 +1307,12 @@ export const presetCatalog = {
   },
 };
 
+/**
+ * @param {typeof projectPalettes[string]} palette
+ * @param {string} ink
+ */
 function portfolioMap(palette, ink) {
+  /** @type {(ReturnType<typeof appCard>[number] | ReturnType<typeof arrow>)[]} */
   const elements = [
     text("preset-title", 80, 54, "Portfolio map", { size: 32, color: ink }),
     text(
@@ -1294,6 +1366,10 @@ function portfolioMap(palette, ink) {
   return elements;
 }
 
+/**
+ * @param {typeof projectPalettes[string]} palette
+ * @param {string} ink
+ */
 function creatorJourney(palette, ink) {
   return [
     text("preset-title", 80, 54, "Creator journey", { size: 32, color: ink }),
@@ -1328,6 +1404,10 @@ function creatorJourney(palette, ink) {
   ];
 }
 
+/**
+ * @param {typeof projectPalettes[string]} palette
+ * @param {string} ink
+ */
 function architecture(palette, ink) {
   const elements = [
     text("preset-title", 80, 54, "Service architecture", {
@@ -1360,6 +1440,10 @@ function architecture(palette, ink) {
   return elements;
 }
 
+/**
+ * @param {typeof projectPalettes[string]} palette
+ * @param {string} ink
+ */
 function gameLoop(palette, ink) {
   return [
     text("preset-title", 80, 54, "Game loop", { size: 32, color: ink }),
@@ -1387,6 +1471,10 @@ function gameLoop(palette, ink) {
   ];
 }
 
+/**
+ * @param {typeof projectPalettes[string]} palette
+ * @param {string} ink
+ */
 function musicRelease(palette, ink) {
   return [
     text("preset-title", 80, 54, "Music release", { size: 32, color: ink }),
@@ -1424,6 +1512,10 @@ function musicRelease(palette, ink) {
   ];
 }
 
+/**
+ * @param {typeof projectPalettes[string]} palette
+ * @param {string} ink
+ */
 function beforeAfter(palette, ink) {
   return [
     text("preset-title", 80, 54, "Before / after", { size: 32, color: ink }),
@@ -1472,6 +1564,11 @@ export const presetBuilders = {
   beforeAfter,
 };
 
+/**
+ * @param {keyof typeof presetBuilders} name
+ * @param {string} [project]
+ * @param {string} [ink]
+ */
 export function buildPreset(name, project = "composer", ink = INK) {
   const builder = presetBuilders[name];
   if (!builder) throw new Error("Choose a supported example.");
